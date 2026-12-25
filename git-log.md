@@ -19,6 +19,14 @@ Found and fixed a real concurrency bug while testing: `StreamingApi.onAbort()` n
 
 Built T4: `apps/api/src/modules/trucks/trucks.schema.ts` and its migration — `temperature_classes` (BR-2, plain data with nullable min/max temp bounds so more classes can be added without a migration), `hubs` and `hub_drive_times` (BR-7), `trucks` with a nullable `standbyHubId` (BR-25), `zones` with a `zone_status` enum (BR-5) and a foreign key to both its truck and temperature class (BR-1, BR-3), `trips` with a `trip_status` enum and foreign keys to its truck and two hubs (BR-4, BR-5), and `dispatchers` (BR-7, used starting phase 7). Added `apps/api/tests/integration/trucks-schema.test.ts` covering the class-as-data storage and the foreign-key and uniqueness constraints. Marked T4 done in tasks.md.
 
+## 2026-12-25 — feat: add deterministic trucks module seed data (T5)
+
+Built T5: `apps/api/src/lib/seed.ts` now inserts BR-7's seed data — 2 temperature classes with BR-2's exact ranges, 4 hubs, all 12 directed hub-to-hub drive times, 4 dispatcher names, 10 trucks (2 standing by at a hub per BR-25), 20 zones (one frozen and one chilled per truck), and 20 trips chained in a loop around the hubs with each arrival computed from its own departure plus the real drive time (demo figures, Q-49). Every trip is at full capacity; no booked-slot column exists ahead of phase 3's Booking module (Q-50).
+
+Found and fixed a correctness bug while testing: the original seed ran its inserts as separate statements, so a failure partway through (an actual bug: the hub-drive-time lookup table had `"Hub South|Hub East"` instead of the alphabetically-sorted `"Hub East|Hub South"`) left temperature_classes and hubs populated but nothing else — and the "already seeded" guard then treated that half-seeded database as done forever. Fixed by wrapping the whole seed in one `db.transaction`, so any failure rolls everything back and a retry starts clean.
+
+Added `apps/api/tests/integration/seed.test.ts`, which truncates the trucks-module tables first (other test files leave their own throwaway rows there) so it can assert exact row counts, runs the real seed script as a subprocess, and checks the BR-2 ranges, the standby-truck count, the trip time chaining, and that a second run adds nothing. Marked T5 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
