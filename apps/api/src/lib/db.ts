@@ -10,3 +10,11 @@ export function createDb(connectionString: string) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+
+/**
+ * What a writer needs from either the pool or a transaction handle. A
+ * transaction client has the same query-builder methods but not `$client`,
+ * so this (not `Db`) is what a function takes when a caller may pass its
+ * own transaction (as `db.transaction` callbacks do).
+ */
+export type DbLike = Pick<Db, "insert" | "update" | "select" | "execute">;

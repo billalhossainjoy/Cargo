@@ -18,7 +18,10 @@ export type HubsResponse = z.infer<typeof hubsResponseSchema>;
 
 // BR-5
 export const zoneStatusSchema = z.enum(["ok", "failed"]);
+export type ZoneStatus = z.infer<typeof zoneStatusSchema>;
+
 export const tripStatusSchema = z.enum(["scheduled", "in_transit", "completed", "broken_down"]);
+export type TripStatus = z.infer<typeof tripStatusSchema>;
 
 export const truckZoneSchema = z.object({
   id: z.string(),
@@ -68,3 +71,10 @@ export type Trip = z.infer<typeof tripSchema>;
 
 export const tripsResponseSchema = z.array(tripSchema);
 export type TripsResponse = z.infer<typeof tripsResponseSchema>;
+
+// Decision 006: the manual status-change action's request body.
+export const setTripStatusRequestSchema = z.object({ status: tripStatusSchema });
+export type SetTripStatusRequest = z.infer<typeof setTripStatusRequestSchema>;
+
+export const setZoneStatusRequestSchema = z.object({ status: zoneStatusSchema });
+export type SetZoneStatusRequest = z.infer<typeof setZoneStatusRequestSchema>;

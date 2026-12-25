@@ -31,6 +31,12 @@ Added `apps/api/tests/integration/seed.test.ts`, which truncates the trucks-modu
 
 Built T6: `GET /api/hubs` (hubs and all drive times), `GET /api/trucks` (each truck with its zones, class name, slot count, status, and standby hub if any), and `GET /api/trips` (each trip with its truck, origin/destination hub names, times, status, and per-zone free slots — always equal to `slotCount` in this phase, since no booking exists yet to reduce it, Q-50). Response shapes live as Zod schemas in `packages/shared/src/trucks.ts` (decision 001). Added `apps/api/tests/integration/trucks-routes.test.ts` against the real seeded data. Marked T6 done in tasks.md.
 
+## 2026-12-25 — feat: add the manual status-change routes (T7)
+
+Built T7: `PATCH /api/trips/:id/status` and `PATCH /api/zones/:id/status` ([decision 006](docs/decisions/006-manual-status-change-foundation.md)) — each sets the status directly, with no transition rules, inside one transaction that also publishes an event; 404 if the row doesn't exist, 400 for an invalid body. No audit row, since a bare status change isn't one of BR-38's categories. `apps/api/src/modules/trucks/trucks.service.ts` holds the transaction; phase 3's ERP simulator and phase 4's IoT simulator will call the same functions.
+
+Introduced `DbLike` in `apps/api/src/lib/db.ts` — a `Db` narrowed to the query-builder methods a `db.transaction` callback's handle also has (it lacks `$client`) — and switched `recordAuditEntry` and `publishEvent` to take it, which is what let `trucks.service.ts` actually pass its transaction handle into `publishEvent` and have it type-check. Added `apps/api/tests/integration/trucks-status.test.ts`. Marked T7 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 

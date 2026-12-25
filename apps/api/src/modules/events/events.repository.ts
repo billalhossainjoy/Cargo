@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { Db } from "../../lib/db";
+import type { DbLike } from "../../lib/db";
 import { events } from "./events.schema";
 import { EVENTS_CHANNEL, type NewEvent } from "./events.types";
 
@@ -8,7 +8,7 @@ import { EVENTS_CHANNEL, type NewEvent } from "./events.types";
  * as the change it records — PostgreSQL defers NOTIFY delivery until commit,
  * so a rolled-back transaction never notifies anyone.
  */
-export async function publishEvent(db: Db, event: NewEvent): Promise<void> {
+export async function publishEvent(db: DbLike, event: NewEvent): Promise<void> {
   const [row] = await db.insert(events).values(event).returning({ sequence: events.sequence });
   if (!row) {
     throw new Error("Insert into events returned no row");
