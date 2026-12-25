@@ -7,7 +7,7 @@ Phase 2, from the [approved spec](specs/002-trucks-hubs-audit.md), one task at a
 - [x] T1. Audit module: append-only `audit_entries` table and migration; database blocks update and delete; a `recordAuditEntry` writer other modules call inside their own transaction. Not called by anything yet.
 - [x] T2. Events module: `events` table and migration; a `publishEvent` writer (insert + `pg_notify`) other modules call inside their own transaction.
 - [x] T3. Events module: `GET /api/events` SSE route — streams new events via `LISTEN`, replays missed ones by `Last-Event-ID` from the table.
-- [ ] T4. Trucks module schema and migration: `temperature_classes`, `hubs`, `hub_drive_times`, `trucks`, `zones`, `trips`, `dispatchers`.
+- [x] T4. Trucks module schema and migration: `temperature_classes`, `hubs`, `hub_drive_times`, `trucks`, `zones`, `trips`, `dispatchers`.
 - [ ] T5. Trucks module seed: deterministic data matching BR-7, safe to run twice.
 - [ ] T6. Trucks module read routes: `GET /api/hubs`, `GET /api/trucks`, `GET /api/trips` (free slots per trip/zone).
 - [ ] T7. Trucks module write routes: `PATCH /api/trips/:id/status`, `PATCH /api/zones/:id/status` — set status directly, publish an event (decision 006); no audit row.

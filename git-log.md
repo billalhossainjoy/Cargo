@@ -15,6 +15,10 @@ Built T3: `GET /api/events` (`events.routes.ts`), wired into `app.ts`. On connec
 
 Found and fixed a real concurrency bug while testing: `StreamingApi.onAbort()` never calls a listener added after the stream already aborted, so a client that disconnected immediately after its replay batch (a case `apps/api/tests/integration/events-sse.test.ts`'s reconnect test actually triggers) could abort before the route finished registering its own abort handler, permanently leaking the pooled `LISTEN` connection. Fixed by registering the abort listener synchronously as the route's first statement, before any `await`, so no such window exists. Confirmed with a pool-stats probe script (not committed) that connection count stays flat across repeated connect/disconnect cycles. Marked T3 done in tasks.md.
 
+## 2026-12-25 — feat: add the trucks module schema (T4)
+
+Built T4: `apps/api/src/modules/trucks/trucks.schema.ts` and its migration — `temperature_classes` (BR-2, plain data with nullable min/max temp bounds so more classes can be added without a migration), `hubs` and `hub_drive_times` (BR-7), `trucks` with a nullable `standbyHubId` (BR-25), `zones` with a `zone_status` enum (BR-5) and a foreign key to both its truck and temperature class (BR-1, BR-3), `trips` with a `trip_status` enum and foreign keys to its truck and two hubs (BR-4, BR-5), and `dispatchers` (BR-7, used starting phase 7). Added `apps/api/tests/integration/trucks-schema.test.ts` covering the class-as-data storage and the foreign-key and uniqueness constraints. Marked T4 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
