@@ -9,6 +9,12 @@ Built T1: the audit module (`apps/api/src/modules/audit/`) — an `audit_entries
 
 Built T2: the events module (`apps/api/src/modules/events/`) — an `events` table (uuid id, an identity `sequence` column for ordering/replay, timestamp, entity type/id, jsonb payload) and a `publishEvent` writer that inserts a row and calls `pg_notify`, for later phases to call inside their own transaction (decision 003). PostgreSQL defers NOTIFY delivery until commit, so a rolled-back transaction never notifies anyone. Nothing calls it yet. Added `apps/api/tests/integration/events.test.ts`, covering an increasing sequence across two events and a real LISTEN/NOTIFY round trip. Marked T2 done in tasks.md.
 
+## 2026-12-25 — feat: add the SSE events route (T3)
+
+Built T3: `GET /api/events` (`events.routes.ts`), wired into `app.ts`. On connect it replays events after `Last-Event-ID` (reconnect) or starts from the current latest sequence (fresh connect, so no full history is sent); it then holds one dedicated pooled connection in `LISTEN` for the stream's life and flushes new rows to the client as PostgreSQL notifies it.
+
+Found and fixed a real concurrency bug while testing: `StreamingApi.onAbort()` never calls a listener added after the stream already aborted, so a client that disconnected immediately after its replay batch (a case `apps/api/tests/integration/events-sse.test.ts`'s reconnect test actually triggers) could abort before the route finished registering its own abort handler, permanently leaking the pooled `LISTEN` connection. Fixed by registering the abort listener synchronously as the route's first statement, before any `await`, so no such window exists. Confirmed with a pool-stats probe script (not committed) that connection count stays flat across repeated connect/disconnect cycles. Marked T3 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
