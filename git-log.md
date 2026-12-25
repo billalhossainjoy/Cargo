@@ -27,6 +27,10 @@ Found and fixed a correctness bug while testing: the original seed ran its inser
 
 Added `apps/api/tests/integration/seed.test.ts`, which truncates the trucks-module tables first (other test files leave their own throwaway rows there) so it can assert exact row counts, runs the real seed script as a subprocess, and checks the BR-2 ranges, the standby-truck count, the trip time chaining, and that a second run adds nothing. Marked T5 done in tasks.md.
 
+## 2026-12-25 — feat: add the trucks module read routes (T6)
+
+Built T6: `GET /api/hubs` (hubs and all drive times), `GET /api/trucks` (each truck with its zones, class name, slot count, status, and standby hub if any), and `GET /api/trips` (each trip with its truck, origin/destination hub names, times, status, and per-zone free slots — always equal to `slotCount` in this phase, since no booking exists yet to reduce it, Q-50). Response shapes live as Zod schemas in `packages/shared/src/trucks.ts` (decision 001). Added `apps/api/tests/integration/trucks-routes.test.ts` against the real seeded data. Marked T6 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 

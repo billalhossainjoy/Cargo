@@ -9,7 +9,7 @@ Phase 2, from the [approved spec](specs/002-trucks-hubs-audit.md), one task at a
 - [x] T3. Events module: `GET /api/events` SSE route — streams new events via `LISTEN`, replays missed ones by `Last-Event-ID` from the table.
 - [x] T4. Trucks module schema and migration: `temperature_classes`, `hubs`, `hub_drive_times`, `trucks`, `zones`, `trips`, `dispatchers`.
 - [x] T5. Trucks module seed: deterministic data matching BR-7, safe to run twice.
-- [ ] T6. Trucks module read routes: `GET /api/hubs`, `GET /api/trucks`, `GET /api/trips` (free slots per trip/zone).
+- [x] T6. Trucks module read routes: `GET /api/hubs`, `GET /api/trucks`, `GET /api/trips` (free slots per trip/zone).
 - [ ] T7. Trucks module write routes: `PATCH /api/trips/:id/status`, `PATCH /api/zones/:id/status` — set status directly, publish an event (decision 006); no audit row.
 - [ ] T8. Console: page listing hubs, trucks with zones/free slots, and trips; subscribes to `/api/events` for live updates; a manual control calling T7's routes.
 - [ ] T9. Check the spec's acceptance criteria end-to-end; update docs.
