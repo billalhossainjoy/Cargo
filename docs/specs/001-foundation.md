@@ -65,7 +65,7 @@ No business tables. The first ones arrive in phase 2.
 ## Acceptance criteria
 
 - [x] Given a fresh clone, when `docker compose up` is run, then database, migrations, seed, API, and client start with no other steps.
-- [x] Given the system is running, when the console is opened, then it shows API and database as healthy.
+- [x] Given the system is running, when the console is opened, then it shows API and database as healthy. **No longer true as of phase 2's T11** (2026-12-26): the frontend health-check page was removed from the console at the owner's request; `GET /api/health` itself is unchanged. See [docs/specs/002-trucks-hubs-audit.md](002-trucks-hubs-audit.md) and `git-log.md`'s T11 entry.
 - [x] Given PostgreSQL is stopped, when `/api/health` is called, then it returns 503 with `database: "down"`.
 - [x] Given the system was already started once, when it is started again, then migration and seed succeed without errors.
 - [x] Given the Compose database is running, when `pnpm test` is run, then tests use `cargo_test` and pass.

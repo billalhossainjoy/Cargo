@@ -17,9 +17,11 @@ Phase 2, from the [approved spec](specs/002-trucks-hubs-audit.md), one task at a
 - [x] T11. Add a sidebar and navigation shell (shadcn/ui), with the dashboard as its only page; removed the phase 1 health check page from the console (the `/api/health` endpoint itself is unchanged — owner asked for the frontend page specifically).
 - [x] T12. Split the single dashboard page into separate "Trucks" (hubs + trucks) and "Trips" pages, each its own nav item; `/` now redirects to `/trucks`.
 
+Two follow-up fixes after T12, not tied to a task number: the status `Select`'s dropdown positioned wrong inside a scrolling table (switched to Radix's `popper` positioning), and its dropdown had no background color (`--popover`/`--popover-foreground` were missing from `globals.css`).
+
 ## Next
 
-- [ ] Owner reviews phase 2 once T1–T9 are done.
+- [ ] Owner reviews phase 2 once T1–T12 and the two follow-up fixes above are done.
 
 ## Done
 

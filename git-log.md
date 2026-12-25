@@ -85,6 +85,16 @@ Fixed the status `Select` dropdown (and its options) having no real background w
 
 Verified with `pnpm lint`, `pnpm typecheck`, a client build (confirmed the `popover` CSS variable is emitted), and `apps/api`'s test suite (32 passing). As before, not seen in an actual browser — no browser tool was available in this session.
 
+## 2026-12-26 — docs: fix doc drift found in a review of phase 2
+
+Ran the `reviewer` agent against all of phase 2 (T1–T12 plus the two Select fixes) against docs/specs/002-trucks-hubs-audit.md, decision 006, and AGENTS.md's rules. It found the backend modules, the manual status-change write path, and the T10–T12 UI reorganization all clean — no invented business rules, decision 006 still holds exactly, and `pnpm lint`/`pnpm typecheck`/`apps/api`'s test suite (32 passing) all genuinely pass. It found three doc-drift issues, fixed here:
+
+- `docs/specs/001-foundation.md`'s acceptance criterion "the console shows API and database as healthy" was still checked `[x]` even though T11 removed the frontend health page; git-log.md's T11 entry had flagged the contradiction but nobody went back and annotated the spec itself. Added a note there pointing at T11 and this doc.
+- `docs/tasks.md`'s "Next" gate still said "Owner reviews phase 2 once T1–T9 are done," unchanged since before T10–T12 existed. Updated it to name T1–T12 and the two follow-up fixes.
+- `lucide-react` became a runtime dependency (via shadcn's generated components, then directly in app code for decorative icons) without ever being added to `docs/decisions/005-runtime-libraries.md`. Added an addendum recording it, marked pending the owner's confirmation since it was never explicitly approved at the time.
+
+Also flagged, not fixed: `docs/architecture.md`'s described client folder layout (`routes/` as one-folder-per-feature; a `components/layouts/`, `components/shared/` split) doesn't match the actual flat `routes/` files or the real `components/` contents — this predates phase 2 (last touched when the docs were first drafted) and architecture.md is a structural sketch, not a spec, so left alone pending a decision on whether it's worth reconciling.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
