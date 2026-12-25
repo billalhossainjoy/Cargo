@@ -6,7 +6,7 @@ Rules for any AI agent working in this repository. This is the single source of 
 
 Real-time B2B Cold-Chain Cargo Capacity & Emergency Re-allocation Platform.
 
-**Current phase: plan approved, phase 1 spec approved. No application code until the owner says development starts.**
+**Current phase: plan approved, phase 1 (foundation) built. Each new phase needs an approved spec before code.**
 
 ## Rule 1: never assume
 
@@ -75,7 +75,15 @@ Do not add or replace a technology without approval.
 
 ## Commands
 
-None yet. Add them here when the workspace is scaffolded.
+| Command | Does |
+| --- | --- |
+| `docker compose up` | Starts database, migrations, seed, API (port 3000) and console (port 5173) |
+| `docker compose up --build` | Same, after dependencies or root config change |
+| `pnpm install` | Installs dependencies for work on the host |
+| `pnpm test` | Vitest against `cargo_test`; needs the Compose database running |
+| `pnpm lint` / `pnpm format` | Biome check / fix (Markdown excluded) |
+| `pnpm typecheck` | TypeScript check of all packages |
+| `pnpm --filter @cargo/api db:generate` | Generates a migration from the Drizzle schema files |
 
 ## Git
 

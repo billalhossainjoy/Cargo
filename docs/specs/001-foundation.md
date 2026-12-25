@@ -1,6 +1,6 @@
 # 001. Foundation
 
-- Status: approved
+- Status: implemented
 - Requirements: R-11, R-14 (groundwork for R-13 and all later phases)
 - Approved by / date: owner, 2026-12-25
 
@@ -64,12 +64,12 @@ No business tables. The first ones arrive in phase 2.
 
 ## Acceptance criteria
 
-- [ ] Given a fresh clone, when `docker compose up` is run, then database, migrations, seed, API, and client start with no other steps.
-- [ ] Given the system is running, when the console is opened, then it shows API and database as healthy.
-- [ ] Given PostgreSQL is stopped, when `/api/health` is called, then it returns 503 with `database: "down"`.
-- [ ] Given the system was already started once, when it is started again, then migration and seed succeed without errors.
-- [ ] Given the Compose database is running, when `pnpm test` is run, then tests use `cargo_test` and pass.
-- [ ] `pnpm lint` and `pnpm typecheck` pass.
+- [x] Given a fresh clone, when `docker compose up` is run, then database, migrations, seed, API, and client start with no other steps.
+- [x] Given the system is running, when the console is opened, then it shows API and database as healthy.
+- [x] Given PostgreSQL is stopped, when `/api/health` is called, then it returns 503 with `database: "down"`.
+- [x] Given the system was already started once, when it is started again, then migration and seed succeed without errors.
+- [x] Given the Compose database is running, when `pnpm test` is run, then tests use `cargo_test` and pass.
+- [x] `pnpm lint` and `pnpm typecheck` pass.
 
 ## Open questions
 
