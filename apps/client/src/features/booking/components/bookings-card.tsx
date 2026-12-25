@@ -53,24 +53,29 @@ export function BookingsCard() {
                   <TableCell>{booking.allocations.length} trip(s)</TableCell>
                   <TableCell>
                     <Badge variant={bookingStatusVariant(booking.status)}>{booking.status}</Badge>
+                    {booking.riskStatus !== "normal" && (
+                      <Badge variant="destructive">{booking.riskStatus.replace("_", " ")}</Badge>
+                    )}
                   </TableCell>
                   <TableCell>{booking.latestArrivalAt.toLocaleString()}</TableCell>
                   <TableCell>
-                    {booking.status !== "cancelled" && booking.status !== "delivered" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={cancelBooking.isPending}
-                        onClick={() =>
-                          cancelBooking.mutate({
-                            id: booking.id,
-                            idempotencyKey: crypto.randomUUID(),
-                          })
-                        }
-                      >
-                        Cancel
-                      </Button>
-                    )}
+                    {booking.status !== "cancelled" &&
+                      booking.status !== "delivered" &&
+                      !booking.allocations.some((allocation) => allocation.rescued) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={cancelBooking.isPending}
+                          onClick={() =>
+                            cancelBooking.mutate({
+                              id: booking.id,
+                              idempotencyKey: crypto.randomUUID(),
+                            })
+                          }
+                        >
+                          Cancel
+                        </Button>
+                      )}
                   </TableCell>
                 </TableRow>
               ))}

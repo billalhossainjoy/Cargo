@@ -9,12 +9,14 @@ type Variant = "default" | "destructive" | "secondary" | "outline";
  * at all (critical true, plan null) — the most severe of the three.
  */
 export function rescueCoverageVariant(entry: CaseRescuePlan): Variant {
+  if (entry.remainingPalletCount === 0) return "outline";
   if (entry.critical && !entry.plan) return "destructive";
   if (entry.critical) return "secondary";
   return "outline";
 }
 
 export function rescueCoverageLabel(entry: CaseRescuePlan): string {
+  if (entry.remainingPalletCount === 0) return "nothing left to rescue";
   if (entry.critical && !entry.plan) return "critical — no plan";
   if (entry.critical) return "critical — partial plan";
   return "full plan";

@@ -1,10 +1,12 @@
 import type { RescuePlansResponse } from "@cargo/shared";
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import type { Db, DbLike } from "../../lib/db";
-import { emergencyCases, zoneAlerts } from "../alerts/alerts.schema";
+import { emergencyCases, zoneAlerts, zoneNoSignalWarnings } from "../alerts/alerts.schema";
 import { bookingAllocations, bookings, tripZoneCapacity } from "../booking/booking.schema";
 import { hubDriveTimes, temperatureClasses, trips, trucks, zones } from "../trucks/trucks.schema";
 import { rescuePlanLegs, rescuePlans } from "./rescue.schema";
+import { findRescueState } from "./rescue.state";
+import { rescueDecisions, rescueLegs } from "./rescue-decision.schema";
 import { computeResultFingerprint } from "./rescue-explanation.engine";
 import { rescuePlanExplanations } from "./rescue-explanation.schema";
 
@@ -17,6 +19,7 @@ export async function findZoneAlertContext(tx: DbLike, zoneAlertId: string) {
   const [row] = await tx
     .select({
       id: zoneAlerts.id,
+      caseId: zoneAlerts.caseId,
       type: zoneAlerts.type,
       status: zoneAlerts.status,
       openedAt: zoneAlerts.openedAt,
@@ -47,14 +50,19 @@ export async function findStrandedTrip(tx: DbLike, truckId: string) {
 
 /**
  * The stranded zone's own active cargo on this trip (BR-51/Q-66: only the
- * failing zone's cargo, not the truck's whole load) — only `confirmed` or
- * `in_transit` bookings count, the same filter `findAtRiskBookingIds` uses;
- * a cancelled booking has nothing left to rescue.
+ * failing zone's cargo, not the truck's whole load), in BR-64's order:
+ * earliest deadline first, then lower booking ID. Lost cargo is left out
+ * (BR-74). Only `confirmed` or `in_transit` bookings count.
  */
 export async function findStrandedCargo(tx: DbLike, zoneId: string, tripId: string) {
   return tx
     .select({
+      allocationId: bookingAllocations.id,
+      bookingId: bookingAllocations.bookingId,
+      customerName: bookings.customerName,
       palletCount: bookingAllocations.palletCount,
+      riskStatus: bookingAllocations.riskStatus,
+      rescueLegId: bookingAllocations.rescueLegId,
       latestArrivalAt: bookings.latestArrivalAt,
     })
     .from(bookingAllocations)
@@ -63,9 +71,31 @@ export async function findStrandedCargo(tx: DbLike, zoneId: string, tripId: stri
       and(
         eq(bookingAllocations.zoneId, zoneId),
         eq(bookingAllocations.tripId, tripId),
+        ne(bookingAllocations.riskStatus, "lost"),
         inArray(bookings.status, ["confirmed", "in_transit"]),
       ),
-    );
+    )
+    .orderBy(asc(bookings.latestArrivalAt), asc(bookings.id), asc(bookingAllocations.id));
+}
+
+/**
+ * BR-78: trucks that no rescue may use (a broken-down trip or any failed
+ * zone), and zones that may not receive cargo (an open warning or "no signal").
+ */
+export async function findUnhealthy(tx: DbLike) {
+  const [brokenDown, failed, warned, silent] = await Promise.all([
+    tx.select({ id: trips.truckId }).from(trips).where(eq(trips.status, "broken_down")),
+    tx.select({ id: zones.truckId }).from(zones).where(eq(zones.status, "failed")),
+    tx.select({ id: zoneAlerts.zoneId }).from(zoneAlerts).where(eq(zoneAlerts.status, "open")),
+    tx
+      .select({ id: zoneNoSignalWarnings.zoneId })
+      .from(zoneNoSignalWarnings)
+      .where(isNull(zoneNoSignalWarnings.clearedAt)),
+  ]);
+  return {
+    truckIds: new Set([...brokenDown, ...failed].map((row) => row.id)),
+    zoneIds: new Set([...warned, ...silent].map((row) => row.id)),
+  };
 }
 
 /**
@@ -228,6 +258,21 @@ export async function insertRescuePlan(tx: DbLike, input: NewRescuePlanInput) {
   return row;
 }
 
+/** Refreshes an unchanged plan's times in place, keeping its identity and rejection. */
+export async function replaceRescuePlanFigures(
+  tx: DbLike,
+  planId: string,
+  figures: Omit<NewRescuePlanInput, "zoneAlertId">,
+  legs: Omit<NewRescuePlanLegInput, "rescuePlanId">[],
+): Promise<void> {
+  await tx.update(rescuePlans).set(figures).where(eq(rescuePlans.id, planId));
+  await tx.delete(rescuePlanLegs).where(eq(rescuePlanLegs.rescuePlanId, planId));
+  await insertRescuePlanLegs(
+    tx,
+    legs.map((leg) => ({ rescuePlanId: planId, ...leg })),
+  );
+}
+
 export interface NewRescuePlanLegInput {
   rescuePlanId: string;
   truckId: string;
@@ -253,18 +298,61 @@ export async function insertRescuePlanLegs(
  * Every open `cooling_failure` zone alert that either has no current plan
  * yet, or whose current plan is still partial (BR-51's trigger, BR-55's
  * recompute) — the sweep's candidates for {@link generateRescuePlan}. A
- * zone alert whose current plan is already fully covered is skipped.
+ * zone alert whose current plan is already fully covered is skipped, unless
+ * it was rejected and so needs a changed result to be offered again (BR-71).
  */
 export async function findZoneAlertsNeedingRescuePlan(db: Db): Promise<string[]> {
   const rows = await db
-    .select({ id: zoneAlerts.id, fullyCovered: rescuePlans.fullyCovered })
+    .select({
+      id: zoneAlerts.id,
+      fullyCovered: rescuePlans.fullyCovered,
+      rejectedAt: rescuePlans.rejectedAt,
+    })
     .from(zoneAlerts)
     .leftJoin(
       rescuePlans,
       and(eq(rescuePlans.zoneAlertId, zoneAlerts.id), eq(rescuePlans.status, "current")),
     )
     .where(and(eq(zoneAlerts.type, "cooling_failure"), eq(zoneAlerts.status, "open")));
-  return rows.filter((row) => row.fullyCovered !== true).map((row) => row.id);
+  return rows
+    .filter((row) => row.fullyCovered !== true || row.rejectedAt !== null)
+    .map((row) => row.id);
+}
+
+type ZoneDetails = Awaited<ReturnType<typeof findZoneDetails>>;
+
+/** The version, remaining cargo and applied rescue legs of one zone alert. */
+async function findZoneDetails(db: Db, alert: { id: string; zoneId: string }) {
+  const context = await findZoneAlertContext(db, alert.id);
+  const trip = context ? await findStrandedTrip(db, context.truckId) : undefined;
+  const cargo = trip ? await findStrandedCargo(db, alert.zoneId, trip.id) : [];
+  const rescueLegRows = await db
+    .select({
+      id: rescueLegs.id,
+      truckName: trucks.name,
+      palletCount: rescueLegs.palletCount,
+      tripStatus: trips.status,
+      transferConfirmedAt: rescueLegs.transferConfirmedAt,
+      transferConfirmedBy: rescueLegs.transferConfirmedBy,
+    })
+    .from(rescueLegs)
+    .innerJoin(rescueDecisions, eq(rescueDecisions.id, rescueLegs.decisionId))
+    .innerJoin(trucks, eq(trucks.id, rescueLegs.truckId))
+    .innerJoin(trips, eq(trips.id, rescueLegs.tripId))
+    .where(eq(rescueDecisions.zoneAlertId, alert.id));
+  const state = await findRescueState(db, alert.id);
+  return {
+    version: state.version,
+    remainingPalletCount: cargo.reduce((sum, row) => sum + row.palletCount, 0),
+    cargo: cargo.map((row) => ({
+      allocationId: row.allocationId,
+      bookingId: row.bookingId,
+      customerName: row.customerName,
+      palletCount: row.palletCount,
+      riskStatus: row.riskStatus,
+    })),
+    rescueLegs: rescueLegRows,
+  };
 }
 
 /**
@@ -296,6 +384,9 @@ export async function findCaseRescuePlans(db: Db, caseId: string): Promise<Rescu
   }
 
   const alertIds = alerts.map((alert) => alert.id);
+  const details = new Map(
+    await Promise.all(alerts.map(async (a) => [a.id, await findZoneDetails(db, a)] as const)),
+  );
   const plans = await db
     .select()
     .from(rescuePlans)
@@ -362,6 +453,8 @@ export async function findCaseRescuePlans(db: Db, caseId: string): Promise<Rescu
             }
           : { outcome: "none", fullyCovered: null, truckCount: null, late: null, legs: [] },
       );
+    const detail = details.get(alert.id) as ZoneDetails;
+    const critical = detail.remainingPalletCount > 0 && plan?.fullyCovered !== true;
     const explanation =
       explanationRow && matchesPlan
         ? {
@@ -377,7 +470,8 @@ export async function findCaseRescuePlans(db: Db, caseId: string): Promise<Rescu
       return {
         zoneAlertId: alert.id,
         zoneId: alert.zoneId,
-        critical: true,
+        critical,
+        ...detail,
         plan: null,
         explanation,
       };
@@ -385,7 +479,8 @@ export async function findCaseRescuePlans(db: Db, caseId: string): Promise<Rescu
     return {
       zoneAlertId: alert.id,
       zoneId: alert.zoneId,
-      critical: !plan.fullyCovered,
+      critical,
+      ...detail,
       plan: {
         id: plan.id,
         zoneAlertId: plan.zoneAlertId,
@@ -394,6 +489,7 @@ export async function findCaseRescuePlans(db: Db, caseId: string): Promise<Rescu
         reachMinutes: plan.reachMinutes,
         truckCount: plan.truckCount,
         late: plan.late,
+        rejected: plan.rejectedAt !== null,
         legs: (legsByPlan.get(plan.id) ?? []).map((leg) => ({
           id: leg.id,
           truckId: leg.truckId,

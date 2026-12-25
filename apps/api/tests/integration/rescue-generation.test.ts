@@ -517,9 +517,15 @@ describe("generateRescuePlan (T37-T40)", () => {
     const after = await currentPlanWithLegs(stranded.zoneAlertId);
     expect(after.plan?.fullyCovered).toBe(true);
 
-    // Regenerate once more with no change: the old current plan must be
-    // superseded, not deleted.
+    // An unchanged result keeps the same plan (BR-66).
     const firstPlanId = after.plan?.id ?? "";
+    await generateRescuePlan(db, stranded.zoneAlertId);
+    expect((await currentPlanWithLegs(stranded.zoneAlertId)).plan?.id).toBe(firstPlanId);
+
+    // A changed result supersedes the old plan rather than deleting it.
+    const nearerHubId = await seedHub();
+    await seedDriveTime(nearerHubId, stranded.originHubId, 1);
+    await seedZone(await seedTruck(nearerHubId), classId, 10);
     await generateRescuePlan(db, stranded.zoneAlertId);
     const final = await currentPlanWithLegs(stranded.zoneAlertId);
     expect(final.plan?.id).not.toBe(firstPlanId);

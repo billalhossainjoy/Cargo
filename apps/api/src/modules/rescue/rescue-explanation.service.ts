@@ -119,6 +119,7 @@ export async function maybeGenerateExplanation(
         category: "ai_text",
         entityType: "zone_alert",
         entityId: zoneAlertId,
+        caseId: alertContext.caseId,
         summary: `Zone alert ${zoneAlertId} rescue-plan explanation generated (${outcome.outcome})`,
         payload: {
           outcome: outcome.outcome,

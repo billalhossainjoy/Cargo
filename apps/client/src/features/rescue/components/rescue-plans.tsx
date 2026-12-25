@@ -15,12 +15,12 @@ import {
   rescueCoverageVariant,
   rescueExplanationStatusLabel,
 } from "../lib/rescue-variant";
+import { DecisionControls } from "./decision-controls";
 
 /**
- * Read-only rescue-plan view for one case (spec 005, "Console" in Scope,
- * T41): one block per open cooling_failure zone alert on the case, showing
- * critical/partial/full coverage and, when a plan exists, its legs. No
- * approve/reject/override here — that's phase 7 (BR-31's approval half).
+ * Rescue view for one case (specs 005 and 007): one block per open
+ * cooling_failure zone alert, showing coverage, the proposed plan, and the
+ * dispatcher's controls.
  *
  * The caller only renders this when the case has at least one open
  * cooling_failure zone alert, so the query isn't fired for every case.
@@ -35,11 +35,6 @@ export function RescuePlans({ caseId }: { caseId: string }) {
       {data?.map((entry) => (
         <RescuePlanBlock key={entry.zoneAlertId} entry={entry} />
       ))}
-      {data && data.length > 0 && (
-        <p className="text-muted-foreground text-xs italic">
-          Proposed only — pending dispatcher approval (phase 7).
-        </p>
-      )}
     </div>
   );
 }
@@ -50,6 +45,7 @@ function RescuePlanBlock({ entry }: { entry: CaseRescuePlan }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs">rescue — {entry.zoneId}</span>
         <Badge variant={rescueCoverageVariant(entry)}>{rescueCoverageLabel(entry)}</Badge>
+        {entry.plan?.rejected && <Badge variant="destructive">rejected</Badge>}
         {entry.plan && (
           <span className="text-muted-foreground text-xs">
             reach {entry.plan.reachMinutes}m · {entry.plan.truckCount} truck
@@ -81,7 +77,10 @@ function RescuePlanBlock({ entry }: { entry: CaseRescuePlan }) {
           </TableBody>
         </Table>
       )}
-      <RescuePlanExplanationBlock explanation={entry.explanation} />
+      {entry.remainingPalletCount > 0 && (
+        <RescuePlanExplanationBlock explanation={entry.explanation} />
+      )}
+      <DecisionControls entry={entry} />
     </div>
   );
 }

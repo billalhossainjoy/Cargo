@@ -36,6 +36,8 @@ export const rescuePlans = pgTable(
     reachMinutes: integer().notNull(),
     truckCount: integer().notNull(),
     late: boolean().notNull(),
+    // BR-71: kept as the current plan, but no longer offered for approval.
+    rejectedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     uniqueIndex("rescue_plans_one_current_per_zone_alert")

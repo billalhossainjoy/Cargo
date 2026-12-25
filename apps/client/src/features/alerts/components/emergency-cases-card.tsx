@@ -195,7 +195,7 @@ function CaseRow({
               caseId={emergencyCase.id}
               triggerLabel="Close case"
               title="Close case"
-              description="Closes the case. The server requires every zone alert to have recovered and no broken-down trip (BR-49)."
+              description="Closes the case. The server requires every zone alert to have recovered, no broken-down trip and no unfinished rescue (BR-49)."
               dispatchers={dispatchers}
               mutation={closeCase}
             />

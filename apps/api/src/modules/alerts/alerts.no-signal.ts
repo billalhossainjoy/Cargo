@@ -42,6 +42,7 @@ export async function sweepNoSignalWarnings(db: Db): Promise<void> {
           category: "alert",
           entityType: "truck",
           entityId: zone.truckId,
+          caseId,
           summary: `Emergency case opened for truck ${zone.truckId}`,
           payload: { caseId },
         });
@@ -55,6 +56,7 @@ export async function sweepNoSignalWarnings(db: Db): Promise<void> {
         category: "alert",
         entityType: "zone",
         entityId: zone.id,
+        caseId,
         summary: `Zone ${zone.id} no-signal warning raised`,
         payload: { thresholdSeconds: NO_SIGNAL_SECONDS },
       });

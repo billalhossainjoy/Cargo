@@ -20,7 +20,15 @@ export const createBookingRequestSchema = z.object({
 export type CreateBookingRequest = z.infer<typeof createBookingRequestSchema>;
 
 // BR-10: one row per trip a booking's pallets were allocated to.
+export const riskStatusSchema = z.enum(["normal", "at_risk", "lost"]);
+export type RiskStatus = z.infer<typeof riskStatusSchema>;
+
 export const bookingAllocationSchema = z.object({
+  id: z.string(),
+  // BR-81
+  riskStatus: riskStatusSchema,
+  // BR-63: true once a rescue has moved this cargo.
+  rescued: z.boolean(),
   tripId: z.string(),
   zoneId: z.string(),
   palletCount: z.number().int(),
@@ -37,6 +45,8 @@ export const bookingSchema = z.object({
   latestArrivalAt: z.coerce.date(),
   erpOrderReference: z.string(),
   status: bookingStatusSchema,
+  // BR-81: the worst status among the allocations.
+  riskStatus: riskStatusSchema,
   createdAt: z.coerce.date(),
   cancelledAt: z.coerce.date().nullable(),
   allocations: z.array(bookingAllocationSchema),

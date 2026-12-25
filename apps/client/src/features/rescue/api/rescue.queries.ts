@@ -1,4 +1,8 @@
-import { rescuePlansResponseSchema } from "@cargo/shared";
+import {
+  dispatcherConflictsResponseSchema,
+  overrideCandidatesResponseSchema,
+  rescuePlansResponseSchema,
+} from "@cargo/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { rpc } from "@/lib/rpc";
 import { rescueKeys } from "./rescue.keys";
@@ -21,3 +25,24 @@ export const rescuePlansQuery = (caseId: string) =>
         ).json(),
       ),
   });
+
+export const overrideCandidatesQuery = (zoneAlertId: string) =>
+  queryOptions({
+    queryKey: rescueKeys.candidates(zoneAlertId),
+    queryFn: async () =>
+      overrideCandidatesResponseSchema.parse(
+        await (
+          await rpc.api["zone-alerts"][":id"]["override-candidates"].$get({
+            param: { id: zoneAlertId },
+          })
+        ).json(),
+      ),
+  });
+
+export const dispatcherConflictsQuery = queryOptions({
+  queryKey: rescueKeys.conflicts,
+  queryFn: async () =>
+    dispatcherConflictsResponseSchema.parse(
+      await (await rpc.api["dispatcher-conflicts"].$get()).json(),
+    ),
+});

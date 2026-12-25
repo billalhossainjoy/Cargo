@@ -5,3 +5,4 @@ dist/
 .env.*
 !.env.example
 .tanstack/
+apps/client/src/.router-tmp/

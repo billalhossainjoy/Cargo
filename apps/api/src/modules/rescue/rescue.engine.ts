@@ -98,15 +98,18 @@ export interface EvaluatedRescueCandidate {
   late: boolean;
 }
 
-/**
- * Applies BR-26/BR-53's safety check and BR-23/BR-27's fit check to one raw
- * candidate. Returns null when the candidate is excluded entirely (BR-26) or
- * doesn't fit within the remaining spoilage time (BR-27).
- */
-export function evaluateCandidate(
+export interface CandidateAssessment extends EvaluatedRescueCandidate {
+  /** BR-23, BR-27: the transfer would not finish before spoilage. */
+  breaksSpoilageLimit: boolean;
+  /** BR-26, BR-53: one of the candidate's own bookings would arrive too late. */
+  breaksOwnDeadline: boolean;
+}
+
+/** A candidate's times and which time limits it would break, without excluding it. */
+export function assessCandidate(
   candidate: RawRescueCandidate,
   context: RescueContext,
-): EvaluatedRescueCandidate | null {
+): CandidateAssessment {
   const distanceToStrandedOrigin = candidateDistanceToHub(
     candidate.position,
     context.strandedOriginHubId,
@@ -115,26 +118,10 @@ export function evaluateCandidate(
   );
   const driveTimeMinutes =
     distanceToStrandedOrigin + context.strandedElapsed * context.strandedLegMinutes;
-
-  // BR-23, BR-27: drive time to the cargo plus the transfer must fit within
-  // the zone's remaining spoilage time.
-  if (driveTimeMinutes + context.transferMinutes >= context.remainingSpoilageMinutes) {
-    return null;
-  }
-
   const deliversAt = new Date(
     context.now.getTime() +
       (driveTimeMinutes + context.transferMinutes + context.remainingLegMinutes) * 60_000,
   );
-
-  // BR-26, BR-53: never push one of the candidate's own existing bookings
-  // past its own latest acceptable arrival.
-  if (candidate.ownBookingDeadlines.some((deadline) => deadline.getTime() < deliversAt.getTime())) {
-    return null;
-  }
-
-  // BR-29: late is produced, not excluded.
-  const late = deliversAt.getTime() > context.earliestStrandedLatestArrivalAt.getTime();
 
   return {
     truckId: candidate.truckId,
@@ -143,8 +130,29 @@ export function evaluateCandidate(
     freeSlots: candidate.freeSlots,
     driveTimeMinutes,
     deliversAt,
-    late,
+    // BR-29: late is produced, not excluded.
+    late: deliversAt.getTime() > context.earliestStrandedLatestArrivalAt.getTime(),
+    breaksSpoilageLimit:
+      driveTimeMinutes + context.transferMinutes >= context.remainingSpoilageMinutes,
+    breaksOwnDeadline: candidate.ownBookingDeadlines.some(
+      (deadline) => deadline.getTime() < deliversAt.getTime(),
+    ),
   };
+}
+
+/**
+ * Applies BR-26/BR-53's safety check and BR-23/BR-27's fit check to one raw
+ * candidate. Returns null when either excludes it.
+ */
+export function evaluateCandidate(
+  candidate: RawRescueCandidate,
+  context: RescueContext,
+): EvaluatedRescueCandidate | null {
+  const { breaksSpoilageLimit, breaksOwnDeadline, ...assessed } = assessCandidate(
+    candidate,
+    context,
+  );
+  return breaksSpoilageLimit || breaksOwnDeadline ? null : assessed;
 }
 
 /** BR-30, BR-54: soonest to reach the cargo, then on-time over late, then lower truck ID. */

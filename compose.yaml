@@ -98,6 +98,9 @@ services:
     command: pnpm dev --host 0.0.0.0
     environment:
       API_PROXY_TARGET: http://api:3000
+      # The router renames a temp file over src/routeTree.gen.ts; both must be on
+      # the same mount, or new routes fail with EXDEV.
+      TSR_TMP_DIR: /app/apps/client/src/.router-tmp
     ports:
       - "127.0.0.1:${CLIENT_PORT:-5173}:5173"
     volumes:

@@ -22,4 +22,6 @@ export const auditEntries = pgTable("audit_entries", {
   summary: text().notNull(),
   payload: jsonb().notNull(),
   actor: text(),
+  // BR-76: lets the history be filtered by emergency case.
+  caseId: uuid(),
 });

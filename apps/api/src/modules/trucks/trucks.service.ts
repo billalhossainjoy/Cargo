@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db, DbLike } from "../../lib/db";
 import { bookingAllocations, bookings } from "../booking/booking.schema";
 import { publishEvent } from "../events";
-import { trips, zones } from "./trucks.schema";
+import { trips, trucks, zones } from "./trucks.schema";
 
 /**
  * Moves bookings along with the trip's status (BR-12, Q-53, decision 006):
@@ -42,9 +42,13 @@ async function moveLinkedBookings(tx: DbLike, tripId: string, tripStatus: TripSt
     const bookingIds = [...new Set(allocations.map((row) => row.bookingId))];
     for (const bookingId of bookingIds) {
       const parts = await tx
-        .select({ tripId: bookingAllocations.tripId })
+        .select({ tripId: bookingAllocations.tripId, riskStatus: bookingAllocations.riskStatus })
         .from(bookingAllocations)
         .where(eq(bookingAllocations.bookingId, bookingId));
+      // BR-83: a booking with lost pallets is never delivered.
+      if (parts.some((part) => part.riskStatus === "lost")) {
+        continue;
+      }
       const partTrips = await tx
         .select({ status: trips.status })
         .from(trips)
@@ -81,6 +85,13 @@ export async function setTripStatusTx(tx: DbLike, tripId: string, status: TripSt
   }
   await publishEvent(tx, { entityType: "trip", entityId: tripId, payload: { status } });
   await moveLinkedBookings(tx, tripId, status);
+  // BR-80: a standby truck that finishes its rescue trip is standby at the destination.
+  if (status === "completed" && trip.isRescueTrip) {
+    await tx
+      .update(trucks)
+      .set({ standbyHubId: trip.destinationHubId })
+      .where(eq(trucks.id, trip.truckId));
+  }
   return trip;
 }
 

@@ -15,6 +15,8 @@ import {
   findTemperatureClassByName,
   increaseBookedSlots,
   lockCapacityRows,
+  toAllocationResponse,
+  worstRiskStatus,
 } from "./booking.repository";
 import { bookingAllocations, bookings } from "./booking.schema";
 import { selectAllocation } from "./booking.selection";
@@ -38,11 +40,8 @@ async function toBookingResponse(db: DbLike, bookingId: string): Promise<Booking
     status: booking.status,
     createdAt: booking.createdAt,
     cancelledAt: booking.cancelledAt,
-    allocations: allocations.map((allocation) => ({
-      tripId: allocation.tripId,
-      zoneId: allocation.zoneId,
-      palletCount: allocation.palletCount,
-    })),
+    riskStatus: worstRiskStatus(allocations),
+    allocations: allocations.map(toAllocationResponse),
   };
 }
 
@@ -181,7 +180,14 @@ export async function cancelBooking(
     const tripIds = allocations.map((allocation) => allocation.tripId);
     const tripRows = await tx.select().from(trips).where(inArray(trips.id, tripIds));
     const now = new Date();
-    const hasDeparted = tripRows.some((trip) => trip.departsAt <= now);
+    // BR-63
+    if (allocations.some((allocation) => allocation.rescueLegId !== null)) {
+      return { status: 409, body: { error: "Cannot cancel: this cargo has been rescued" } };
+    }
+    // BR-82: a trip that took rescue cargo departs when it is marked in transit.
+    const hasDeparted = tripRows.some((trip) =>
+      trip.rescueAssigned ? trip.status !== "scheduled" : trip.departsAt <= now,
+    );
     if (hasDeparted) {
       return {
         status: 409,

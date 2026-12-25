@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { AlertTriangle, PackageCheck, Snowflake, Truck, Waypoints } from "lucide-react";
+import { AlertTriangle, History, PackageCheck, Snowflake, Truck, Waypoints } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { title: "Trips", url: "/trips", icon: Waypoints },
   { title: "Bookings", url: "/bookings", icon: PackageCheck },
   { title: "Cases", url: "/emergency-cases", icon: AlertTriangle },
+  { title: "History", url: "/history", icon: History },
 ];
 
 export function AppSidebar() {

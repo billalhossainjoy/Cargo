@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as EmergencyCasesRouteImport } from './routes/emergency-cases'
+import { Route as HistoryRouteImport } from './routes/history'
 import { Route as TripsRouteImport } from './routes/trips'
 import { Route as TrucksRouteImport } from './routes/trucks'
 
@@ -30,6 +31,11 @@ const EmergencyCasesRoute = EmergencyCasesRouteImport.update({
   path: '/emergency-cases',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TripsRoute = TripsRouteImport.update({
   id: '/trips',
   path: '/trips',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bookings': typeof BookingsRoute
   '/emergency-cases': typeof EmergencyCasesRoute
+  '/history': typeof HistoryRoute
   '/trips': typeof TripsRoute
   '/trucks': typeof TrucksRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bookings': typeof BookingsRoute
   '/emergency-cases': typeof EmergencyCasesRoute
+  '/history': typeof HistoryRoute
   '/trips': typeof TripsRoute
   '/trucks': typeof TrucksRoute
 }
@@ -60,21 +68,31 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bookings': typeof BookingsRoute
   '/emergency-cases': typeof EmergencyCasesRoute
+  '/history': typeof HistoryRoute
   '/trips': typeof TripsRoute
   '/trucks': typeof TrucksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/bookings' | '/emergency-cases' | '/trips' | '/trucks'
+  fullPaths:
+    '/' | '/bookings' | '/emergency-cases' | '/history' | '/trips' | '/trucks'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/bookings' | '/emergency-cases' | '/trips' | '/trucks'
-  id: '__root__' | '/' | '/bookings' | '/emergency-cases' | '/trips' | '/trucks'
+  to: '/' | '/bookings' | '/emergency-cases' | '/history' | '/trips' | '/trucks'
+  id:
+    | '__root__'
+    | '/'
+    | '/bookings'
+    | '/emergency-cases'
+    | '/history'
+    | '/trips'
+    | '/trucks'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BookingsRoute: typeof BookingsRoute
   EmergencyCasesRoute: typeof EmergencyCasesRoute
+  HistoryRoute: typeof HistoryRoute
   TripsRoute: typeof TripsRoute
   TrucksRoute: typeof TrucksRoute
 }
@@ -102,6 +120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmergencyCasesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trips': {
       id: '/trips'
       path: '/trips'
@@ -123,6 +148,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BookingsRoute: BookingsRoute,
   EmergencyCasesRoute: EmergencyCasesRoute,
+  HistoryRoute: HistoryRoute,
   TripsRoute: TripsRoute,
   TrucksRoute: TrucksRoute,
 }

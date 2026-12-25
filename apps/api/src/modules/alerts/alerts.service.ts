@@ -15,6 +15,7 @@ import { AppError } from "../../errors/app-error";
 import type { Db } from "../../lib/db";
 import { recordAuditEntry } from "../audit";
 import { publishEvent } from "../events";
+import { hasUnendedRescue } from "../rescue";
 import { findDispatcherByName, setTripStatusTx } from "../trucks";
 import { trips, zones } from "../trucks/trucks.schema";
 import { COOLING_FAILURE_MINUTES } from "./alerts.config";
@@ -90,6 +91,7 @@ export async function ingestReading(
         category: "alert",
         entityType: "zone",
         entityId: zone.id,
+        caseId: openNoSignal.caseId,
         summary: `Zone ${zone.id} no-signal warning cleared: device resumed reporting`,
         payload: {},
       });
@@ -129,6 +131,7 @@ export async function ingestReading(
         category: "alert",
         entityType: "zone",
         entityId: zone.id,
+        caseId: openAlert.caseId,
         summary: `Zone ${zone.id} warning cleared: reading back in range`,
         payload: { reading: request.temperature },
       });
@@ -156,6 +159,7 @@ export async function ingestReading(
           category: "alert",
           entityType: "truck",
           entityId: zone.truckId,
+          caseId,
           summary: `Emergency case opened for truck ${zone.truckId}`,
           payload: { caseId },
         });
@@ -169,6 +173,7 @@ export async function ingestReading(
         category: "alert",
         entityType: "zone",
         entityId: zone.id,
+        caseId,
         summary: `Zone ${zone.id} warning raised: reading out of range`,
         payload: { reading: request.temperature },
       });
@@ -220,6 +225,7 @@ export async function ingestReading(
       category: "alert",
       entityType: "zone",
       entityId: zone.id,
+      caseId: openAlert.caseId,
       summary: `Zone ${zone.id} escalated to cooling failure`,
       payload: { reading: request.temperature, openedAt: openAlert.openedAt },
     });
@@ -282,6 +288,7 @@ export async function ingestBreakdown(
         category: "alert",
         entityType: "truck",
         entityId: request.truckId,
+        caseId,
         summary: `Emergency case opened for truck ${request.truckId}`,
         payload: { caseId },
       });
@@ -291,6 +298,7 @@ export async function ingestBreakdown(
       category: "fault",
       entityType: "trip",
       entityId: activeTrip.id,
+      caseId,
       summary: `Truck ${request.truckId} broke down on trip ${activeTrip.id}`,
       payload: { truckId: request.truckId, caseId },
     });
@@ -398,6 +406,7 @@ export async function resolveBreakdown(
       category: "fault",
       entityType: "case",
       entityId: caseId,
+      caseId,
       summary: `Breakdown resolved on case ${caseId} by ${request.dispatcherName}`,
       payload: { tripIds, reason: request.reason },
       actor: request.dispatcherName,
@@ -445,6 +454,10 @@ export async function closeCase(
     if (brokenDownTrips.length > 0) {
       throw new AppError(409, "Case has a trip still broken down");
     }
+    // BR-49, BR-60
+    if (await hasUnendedRescue(tx, caseId)) {
+      throw new AppError(409, "Case has a rescue that has not ended");
+    }
 
     const now = new Date();
     const coolingFailureAlerts = await findCoolingFailureAlertsForCase(tx, caseId);
@@ -475,6 +488,7 @@ export async function closeCase(
       category: "alert",
       entityType: "case",
       entityId: caseId,
+      caseId,
       summary: `Case ${caseId} closed by ${request.dispatcherName}`,
       payload: { reason: request.reason },
       actor: request.dispatcherName,

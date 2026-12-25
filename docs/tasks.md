@@ -2,11 +2,34 @@
 
 ## Now
 
-Phase 6 is built and reviewed, not yet committed (see "Done (phase 6)"). Next:
+Phase 6 is done: built, committed and accepted by the owner (see "Done (phase 6)"). Next:
 
-- [ ] Owner reviews phases 5 and 6.
-- [ ] Owner answers Q-75 to Q-77.
+- [x] Owner reviews phases 5 and 6.
+- [x] Owner answers Q-75 to Q-77 (BR-84 to BR-86).
+- [x] Draft the phase 7 spec ([007-dispatcher-decisions](specs/007-dispatcher-decisions.md)).
+- [x] Owner answers Q-78 to Q-95 (BR-60 to BR-76).
+- [x] Owner answers Q-96 to Q-100 (BR-77 to BR-81).
+- [x] Owner approves the phase 7 spec.
+- [x] Build phase 7 (below), not yet committed.
+- [x] Owner answers Q-102 (BR-83).
+- [ ] Owner reviews phase 7.
 - [ ] Fix the two intermittent test failures: `booking-surge` (database connection timeout under load) and `alerts-no-signal` (passes on its own).
+
+## Phase 7 tasks
+
+From the [approved spec](specs/007-dispatcher-decisions.md). Built directly, without the `reviewer` agent. Console pages were loaded in headless Chrome; the decision controls were not clicked through.
+
+- [x] T51. Rescue planner excludes unhealthy trucks (BR-78).
+- [x] T52. Schema and migration: decisions, rescues and legs, plan version and rejected marker, allocation risk status, rescue-trip flag.
+- [x] T53. Shared Zod types for decisions, risk status, conflicts and audit entries.
+- [x] T54. Plan versions and suppression of rejected plans (BR-66, BR-71).
+- [x] T55. Approve: re-checks, pallet order, rescue trips, one winner, losing attempts (BR-31, BR-61 to BR-67, BR-79).
+- [x] T56. Reject and override (BR-68 to BR-71).
+- [x] T57. Transfer confirmation, rescue end, case close, cancellation and booking restrictions (BR-49, BR-60, BR-63, BR-77, BR-80).
+- [x] T58. Risk status per allocation (BR-72 to BR-74, BR-81).
+- [x] T59. Conflict and audit history endpoints (BR-75, BR-76).
+- [x] T60. Console: decisions, transfer confirmation, risk status, conflicts, audit history, conflict simulator.
+- [x] T61. Check the acceptance criteria, review, update docs and `git-log.md`.
 
 ## Done (phase 6)
 

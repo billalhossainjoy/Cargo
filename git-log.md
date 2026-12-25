@@ -170,6 +170,13 @@ Review and testing found and fixed: a slow model call delaying other zones' plan
 Open: Q-75 (retrying "unavailable"), Q-76 (length limit), Q-77 (zone with no cargo). Lint and type check pass. The full test run is not reliably green: `booking-surge` (database connection timeout) and `alerts-no-signal` have each failed intermittently. No explanation from the real model has been watched through the running app, and the console was not opened in a browser.
 
 <!-- session-logs:start -->
+
+## 2026-12-26 — feat: build phase 7 (dispatcher decisions)
+
+Dispatchers can now approve, reject or override a rescue, confirm each cargo transfer, and mark cargo at risk or lost. Of two decisions on the same plan only one takes effect; the other dispatcher is told who won, and the attempt is kept. The console gained these controls, a conflict list with a button that sends two decisions at once, and an audit history page.
+
+Approval re-checks every rule and moves nothing if one fails. Standby trucks get their own trip. Rescue plans now exclude unhealthy trucks, which fixes a gap in phase 5 where a truck with a failed zone could be proposed, and an unchanged recompute no longer replaces the plan or repeats its audit entry. A booking with lost pallets is never marked delivered. New rules BR-60 to BR-86 record the owner's answers, including the open AI-explanation questions. The client's Vite config now lets new routes work under Docker.
+
 # AI coding session logs
 
 Exported from the Claude Code session files of this project, in time order. Text is verbatim. Not included: hidden model reasoning, system-injected context (system prompts, reminders, IDE notices) and binary image data.

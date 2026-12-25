@@ -9,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { rescueLegs } from "../rescue/rescue-decision.schema";
 import { hubs, temperatureClasses, trips, zones } from "../trucks/trucks.schema";
 
 // BR-12: confirmed/cancelled here; in_transit/delivered follow the trip's
@@ -41,6 +42,9 @@ export const bookings = pgTable("bookings", {
   cancelledAt: timestamp({ withTimezone: true }),
 });
 
+// BR-81: tracked per allocation; a booking shows the worst of its allocations.
+export const riskStatusEnum = pgEnum("risk_status", ["normal", "at_risk", "lost"]);
+
 // BR-10: one row per trip a booking's pallets were allocated to.
 export const bookingAllocations = pgTable("booking_allocations", {
   id: uuid().primaryKey().defaultRandom(),
@@ -54,6 +58,9 @@ export const bookingAllocations = pgTable("booking_allocations", {
     .notNull()
     .references(() => zones.id),
   palletCount: integer().notNull(),
+  riskStatus: riskStatusEnum().notNull().default("normal"),
+  // BR-63: set once a rescue has moved this cargo.
+  rescueLegId: uuid().references(() => rescueLegs.id),
 });
 
 // BR-4, BR-9, decision 002: free slots per trip/zone, reset per trip since a

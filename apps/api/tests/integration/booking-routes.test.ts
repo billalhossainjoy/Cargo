@@ -104,7 +104,13 @@ describe("POST /api/bookings", () => {
     const body = (await response.json()) as { id: string; status: string; allocations: unknown[] };
     expect(body.status).toBe("confirmed");
     expect(body.allocations).toEqual([
-      { tripId: fixture.tripId, zoneId: fixture.zoneId, palletCount: 5 },
+      expect.objectContaining({
+        tripId: fixture.tripId,
+        zoneId: fixture.zoneId,
+        palletCount: 5,
+        riskStatus: "normal",
+        rescued: false,
+      }),
     ]);
 
     const [capacity] = await db

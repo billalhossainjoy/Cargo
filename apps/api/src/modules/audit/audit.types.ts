@@ -9,4 +9,5 @@ export interface NewAuditEntry {
   summary: string;
   payload: unknown;
   actor?: string;
+  caseId?: string;
 }

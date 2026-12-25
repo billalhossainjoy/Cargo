@@ -24,7 +24,14 @@ export function useLiveRescuePlanEvents() {
 
   useEffect(() => {
     const source = new EventSource("/api/events");
-    const invalidate = () => queryClient.invalidateQueries({ queryKey: ["rescue-plans"] });
+    const invalidate = () => {
+      queryClient.invalidateQueries({ queryKey: ["rescue-plans"] });
+      queryClient.invalidateQueries({ queryKey: ["override-candidates"] });
+      queryClient.invalidateQueries({ queryKey: ["dispatcher-conflicts"] });
+    };
+    source.addEventListener("dispatcher-conflict", invalidate);
+    source.addEventListener("booking", invalidate);
+    source.addEventListener("trip", invalidate);
     source.addEventListener("rescue-plan", invalidate);
     source.addEventListener("rescue-plan-explanation", invalidate);
     return () => source.close();

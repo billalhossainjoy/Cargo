@@ -69,7 +69,7 @@ Trucks, Booking, Allocation, Emergency, Rescue Planner, Idempotency, Dispatcher,
 - **BR-3** Cargo goes only into a zone of exactly its class, for bookings and rescues.
 - **BR-4** A trip is a direct run from one hub to another with a departure and arrival time. Free slots are counted per trip.
 - **BR-5** Trip status: scheduled, in transit, completed, broken down. Zone status: cooling ok or failed.
-- **BR-6** Hubs, trucks, and trips come from seed data only. The simulator drives status changes and faults.
+- **BR-6** Hubs, trucks, and trips come from seed data only. The simulator drives status changes and faults. The one exception is a rescue trip for a standby truck (BR-61).
 - **BR-7** Seed data: 4 hubs with generic names, 10 trucks, about 20 trips with times relative to startup (some partly booked), standby trucks, dispatcher names, and hub-to-hub drive times.
   - Exact figures (drive-time minutes, trip offsets, zone slot counts, how many trucks start standby, how many dispatcher names, hub route coverage) are the implementer's choice, as long as they are reasonable, deterministic, internally consistent, and support all required demonstration scenarios (Q-49).
   - Phase 2 seeds every trip at full free capacity. Trips seeded as partly booked wait for phase 3, when real booking and allocation records can exist; no temporary booked-slot counter is added ahead of that (Q-50).
@@ -128,7 +128,7 @@ Trucks, Booking, Allocation, Emergency, Rescue Planner, Idempotency, Dispatcher,
 
 - **BR-33** Every rescue needs dispatcher approval.
 - **BR-34** A dispatcher can approve, reject (with a reason), or override by choosing trucks.
-- **BR-35** Temperature class and capacity can never be overridden. Time limits can, with a written reason.
+- **BR-35** Temperature class and capacity can never be overridden. Of the time limits, only the spoilage limit can, with a written reason (BR-68).
 - **BR-36** A decision is final. Changes need a new plan. A dispatcher who decides second sees who decided, what, and when.
 - **BR-37** The dispatcher picks a name from a seeded list. It is not proof of identity.
 - **BR-38** The audit trail records bookings, rejections, alerts, faults, rescue plans, AI text, decisions, and losing attempts. Kept indefinitely in the first release.
@@ -137,3 +137,33 @@ Trucks, Booking, Allocation, Emergency, Rescue Planner, Idempotency, Dispatcher,
 - **BR-57** One AI explanation is generated per affected zone's rescue-plan result (its current `rescue_plans` row), never one combined explanation for a whole emergency case (Q-72).
 - **BR-58** An explanation is generated for every rescue-plan outcome, not only a full plan with more than one option to rank: a full plan (explaining why it ranks first, BR-30), a partial plan (explaining the shortfall), and a critical zone with no feasible plan at all (explaining why, from the capacity/safety/fit checks that excluded every candidate, BR-26, BR-27, BR-32) (Q-73).
 - **BR-59** An explanation is regenerated only when its zone alert's rescue-plan result changes in a way that would change what the explanation says (for example: fully covered flips, truck count or the set of trucks/legs changes, the late flag flips) — not on every periodic sweep tick (decision 010) that reruns generation but produces the same result. Otherwise the existing explanation is reused; Ollama is not called again for an unchanged result (Q-74).
+
+### Dispatcher decisions
+
+- **BR-60** A rescue ends when its cargo transfer is confirmed and all its rescue trips are completed (Q-78).
+- **BR-61** Approving a rescue that uses a standby truck creates a dedicated trip for that truck to the cargo's destination, as an exception to BR-6 (Q-79).
+- **BR-62** Approval updates the rescue trip's departure and predicted arrival times. Its remaining capacity stays bookable until actual departure, under the existing booking rules (Q-80).
+- **BR-63** Once its rescue is approved, rescued cargo cannot be cancelled (Q-81).
+- **BR-64** Pallets are allocated by earliest booking deadline first, then lower booking ID. A booking may be split across rescue trucks (Q-82).
+- **BR-65** After a partial approval, rescue plans are recomputed for the pallets still not rescued (Q-83).
+- **BR-66** A dispatcher's view becomes stale only when the plan result changes meaningfully. Plans are versioned, and the version is checked again before approval (Q-84).
+- **BR-67** Approval is refused if a time constraint is violated, except for an explicit spoilage-limit override with a written reason. A standard approval that meets every constraint needs no reason (Q-85, Q-93).
+- **BR-68** An override may break only the spoilage limit. It never breaks capacity, temperature compatibility, vehicle eligibility, or existing customers' delivery deadlines (Q-86).
+- **BR-69** An override may use healthy trucks travelling to the same destination, or eligible standby trucks (Q-87).
+- **BR-70** In an override the dispatcher selects trucks and pallet quantities. It may rescue only part of the cargo, and may be made when there is no automatic plan. Every mandatory constraint is checked again (Q-88).
+- **BR-71** A rejected plan is suppressed until its result changes meaningfully. Manual override stays available (Q-89).
+- **BR-72** Only a booking with affected cargo in a failed temperature zone can be classified as at risk or lost (Q-90).
+- **BR-73** At risk can return to normal; lost is final. Every manual risk-status change needs a written reason (Q-91).
+- **BR-74** Lost pallets are left out of later rescue planning, and their physically occupied capacity is not released automatically. At risk does not change rescue eligibility. Losses are tracked per allocation, so split bookings are accurate (Q-92).
+- **BR-75** The console shows rejected concurrent decision attempts with dispatcher, time, and conflict reason. A simulator button submits two competing decisions at once (Q-94).
+- **BR-76** The console shows all audit entries, filtered by case and category, with expandable details, timestamps, and dispatcher names where they apply (Q-95).
+- **BR-77** A dispatcher confirms the cargo transfer, once per rescue truck (Q-96).
+- **BR-78** A truck is unhealthy for a rescue if it has a broken-down trip or any failed zone, or if the zone receiving the cargo has a warning or "no signal". This applies to automatic plans and overrides alike (Q-97).
+- **BR-79** On approval a rescue trip's departure is the approval time and its arrival is the plan's delivery time (Q-98).
+- **BR-80** Customers cannot book a standby truck's dedicated rescue trip, an exception to BR-62. After the trip completes the truck is standby at the destination hub (Q-99).
+- **BR-81** At risk and lost are both tracked per allocation. A booking shows the worst status among its allocations (Q-100).
+- **BR-82** A scheduled trip that takes rescue cargo records the approval time as its departure (BR-79), but its spare slots stay bookable, and bookings on it cancellable, until it is marked in transit (Q-101).
+- **BR-83** A booking with any lost pallets never moves to delivered; it keeps its status and its lost mark (Q-102).
+- **BR-84** A failed zone with no cargo left to rescue shows "nothing left to rescue" and no explanation (Q-77).
+- **BR-85** An "unavailable" explanation is not retried while the plan result is unchanged (Q-75).
+- **BR-86** The model is asked for at most 300 characters per explanation field; more than 400 is invalid output (Q-76).

@@ -72,8 +72,21 @@ export async function findLockedCandidates(
         eq(zones.temperatureClassId, params.temperatureClassId),
         eq(trips.originHubId, params.originHubId),
         eq(trips.destinationHubId, params.destinationHubId),
-        lte(trips.arrivesAt, params.latestArrivalAt),
-        gt(trips.departsAt, sql`now()`),
+        // BR-80: a standby truck's rescue trip is not for customers.
+        eq(trips.isRescueTrip, false),
+        // BR-82: a trip that took rescue cargo stays bookable until in transit,
+        // against its predicted arrival.
+        or(
+          and(
+            eq(trips.rescueAssigned, false),
+            lte(trips.arrivesAt, params.latestArrivalAt),
+            gt(trips.departsAt, sql`now()`),
+          ),
+          and(
+            eq(trips.rescueAssigned, true),
+            lte(trips.predictedArrivalAt, params.latestArrivalAt),
+          ),
+        ),
       ),
     )
     .orderBy(asc(trips.id))
@@ -123,6 +136,25 @@ export async function findBookingWithAllocations(db: DbLike, bookingId: string) 
   return { booking, allocations };
 }
 
+export function toAllocationResponse(allocation: typeof bookingAllocations.$inferSelect) {
+  return {
+    id: allocation.id,
+    tripId: allocation.tripId,
+    zoneId: allocation.zoneId,
+    palletCount: allocation.palletCount,
+    riskStatus: allocation.riskStatus,
+    rescued: allocation.rescueLegId !== null,
+  };
+}
+
+/** BR-81: lost, then at risk, then normal. */
+export function worstRiskStatus(
+  allocations: { riskStatus: "normal" | "at_risk" | "lost" }[],
+): "normal" | "at_risk" | "lost" {
+  const statuses = new Set(allocations.map((allocation) => allocation.riskStatus));
+  return statuses.has("lost") ? "lost" : statuses.has("at_risk") ? "at_risk" : "normal";
+}
+
 export async function listBookings(db: DbLike): Promise<BookingsResponse> {
   const [bookingRows, allocationRows, classRows] = await Promise.all([
     db.select().from(bookings),
@@ -138,6 +170,7 @@ export async function listBookings(db: DbLike): Promise<BookingsResponse> {
   }
 
   return bookingRows.map((booking) => ({
+    riskStatus: worstRiskStatus(allocationsByBooking.get(booking.id) ?? []),
     id: booking.id,
     customerName: booking.customerName,
     temperatureClassName:
@@ -150,10 +183,6 @@ export async function listBookings(db: DbLike): Promise<BookingsResponse> {
     status: booking.status,
     createdAt: booking.createdAt,
     cancelledAt: booking.cancelledAt,
-    allocations: (allocationsByBooking.get(booking.id) ?? []).map((allocation) => ({
-      tripId: allocation.tripId,
-      zoneId: allocation.zoneId,
-      palletCount: allocation.palletCount,
-    })),
+    allocations: (allocationsByBooking.get(booking.id) ?? []).map(toAllocationResponse),
   }));
 }

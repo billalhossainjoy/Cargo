@@ -1,4 +1,13 @@
-import { integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 // BR-2: stored as data, not an enum, so more classes can be added later.
 // minTemp/maxTemp are the acceptable range; null means no bound on that side
@@ -97,6 +106,10 @@ export const trips = pgTable("trips", {
   resolvedAt: timestamp({ withTimezone: true }),
   resolvedBy: text(),
   resolveReason: text(),
+  // BR-61, BR-80: a trip created for a standby truck's rescue; customers cannot book it.
+  isRescueTrip: boolean().notNull().default(false),
+  // BR-82: took rescue cargo while scheduled, so it stays bookable until marked in transit.
+  rescueAssigned: boolean().notNull().default(false),
 });
 
 // BR-7: a seeded list of names, used starting phase 7 (BR-37).
