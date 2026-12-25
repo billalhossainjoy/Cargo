@@ -78,11 +78,11 @@ Proposed tables (technical proposal, pending approval alongside this spec):
 
 ## Acceptance criteria
 
-- [ ] Given a fresh start, when the console is opened, then it lists the seeded hubs, trucks with their zones at full free capacity, and trips.
-- [ ] Given the seed step runs twice, then the second run adds nothing.
-- [ ] Given the manual status-change action is triggered for a trip or zone, when it runs, then the console updates without a refresh.
-- [ ] Given a console client disconnects and reconnects, when it reconnects, then it receives any events it missed, in order.
-- [ ] `pnpm lint` and `pnpm typecheck` pass, and tests cover the above.
+- [ ] Given a fresh start, when the console is opened, then it lists the seeded hubs, trucks with their zones at full free capacity, and trips. Verified so far only that the API returns this data correctly (`trucks-routes.test.ts`) and that the console's components read and render it (code review, successful build); not yet verified by actually opening the console in a browser — no browser tool was available in this session.
+- [x] Given the seed step runs twice, then the second run adds nothing. Verified by `seed.test.ts`.
+- [ ] Given the manual status-change action is triggered for a trip or zone, when it runs, then the console updates without a refresh. Verified so far only that the write path (PATCH route → event → SSE) works end to end (`trucks-status.test.ts`, `events-sse.test.ts`, and a live curl PATCH against the running stack); not yet verified that the console itself re-renders live, which needs a real browser.
+- [x] Given a console client disconnects and reconnects, when it reconnects, then it receives any events it missed, in order. Verified by `events-sse.test.ts` at the SSE level; the browser's native `EventSource` handles resending `Last-Event-ID`.
+- [x] `pnpm lint` and `pnpm typecheck` pass for the whole workspace. Automated tests cover the seed, the read routes, the write routes, and SSE replay; the console's own rendering and live-update behaviour has not been checked in a browser.
 
 ## Open questions
 

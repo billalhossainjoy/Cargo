@@ -45,6 +45,10 @@ Rewrote `trucks.routes.ts`'s two PATCH handlers to validate their body with `@ho
 
 Verified with `pnpm typecheck`, `pnpm lint`, and `apps/api`'s test suite (32 passing) against the final state, plus a full `docker compose up --build` of the stack: checked container logs, curled the read routes, and drove a real PATCH through to a trip and back to confirm the write path the console's `Select` uses actually works end to end. No browser or screenshot tool was available in this session, so the page itself was not visually checked — that still needs a look in an actual browser. Marked T8 done in tasks.md.
 
+## 2026-12-26 — docs: check phase 2's acceptance criteria (T9)
+
+Checked [docs/specs/002-trucks-hubs-audit.md](docs/specs/002-trucks-hubs-audit.md)'s five acceptance criteria against what was actually run. Marked done: the seed is idempotent (`seed.test.ts`), SSE reconnect replays missed events in order (`events-sse.test.ts`), and `pnpm lint`/`pnpm typecheck` pass for the whole workspace. Left two open, with a note in the spec: the console listing seeded data on open, and the console updating live without a refresh, are verified only down to the API and SSE layer (routes, events, and a live curl PATCH against the running stack) — not by actually opening the console in a browser, since no browser or screenshot tool was available in this session. Marked T9 done in tasks.md with the same caveat.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
