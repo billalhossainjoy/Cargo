@@ -1,4 +1,10 @@
 
+## 2026-12-25 — feat: approve phase 2 spec and add the append-only audit module
+
+Drafted and approved [docs/specs/002-trucks-hubs-audit.md](docs/specs/002-trucks-hubs-audit.md) (trucks, hubs, and audit). Its three open questions are answered: a minimal manual status-change action is the foundation the ERP and IoT simulators will reuse later ([decision 006](docs/decisions/006-manual-status-change-foundation.md)); BR-7 in requirements.md now says exact seed-data figures are the implementer's choice, and that phase 2 seeds every trip at full capacity with partly booked trips deferred to phase 3 (no temporary booked-slot counter). open-questions.md moved Q-48, Q-49, and Q-50 to Answered. tasks.md broke phase 2 into tasks T1–T9.
+
+Built T1: the audit module (`apps/api/src/modules/audit/`) — an `audit_entries` table with a `audit_category` enum matching BR-38's categories, a migration whose trigger makes update and delete fail in the database itself (decision 002's append-only rule), and a `recordAuditEntry` writer for later phases to call inside their own transaction. Nothing calls it yet. Added `apps/api/tests/integration/audit.test.ts`, covering a successful insert and the database rejecting an update and a delete.
+
 <!-- session-logs:start -->
 # AI coding session logs
 

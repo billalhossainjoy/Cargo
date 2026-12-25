@@ -60,3 +60,6 @@ Nothing here may be assumed. Answer by ID. Answers go into [requirements.md](req
 | Q-40 | Identity without login | BR-37 |
 | Q-41 | Technical proposals | [Decision records](decisions/) |
 | Q-47 | Module files | [Decision 001](decisions/001-workspace-and-modules.md) |
+| Q-48 | Demonstrating a live change in phase 2 before simulators exist | [Decision 006](decisions/006-manual-status-change-foundation.md) |
+| Q-49 | Exact seed data figures | Implementer's choice, if reasonable, deterministic, and internally consistent (BR-7) |
+| Q-50 | Partly booked seed trips before the Booking module exists | Phase 2 seeds full capacity; partly booked trips wait for phase 3 (BR-7) |

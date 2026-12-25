@@ -71,6 +71,8 @@ Trucks, Booking, Allocation, Emergency, Rescue Planner, Idempotency, Dispatcher,
 - **BR-5** Trip status: scheduled, in transit, completed, broken down. Zone status: cooling ok or failed.
 - **BR-6** Hubs, trucks, and trips come from seed data only. The simulator drives status changes and faults.
 - **BR-7** Seed data: 4 hubs with generic names, 10 trucks, about 20 trips with times relative to startup (some partly booked), standby trucks, dispatcher names, and hub-to-hub drive times.
+  - Exact figures (drive-time minutes, trip offsets, zone slot counts, how many trucks start standby, how many dispatcher names, hub route coverage) are the implementer's choice, as long as they are reasonable, deterministic, internally consistent, and support all required demonstration scenarios (Q-49).
+  - Phase 2 seeds every trip at full free capacity. Trips seeded as partly booked wait for phase 3, when real booking and allocation records can exist; no temporary booked-slot counter is added ahead of that (Q-50).
 
 ### Booking
 
