@@ -1,5 +1,6 @@
 import type { HubsResponse, TripsResponse, TrucksResponse } from "@cargo/shared";
 import type { Db } from "../../lib/db";
+import { tripZoneCapacity } from "../booking/booking.schema";
 import { hubDriveTimes, hubs, temperatureClasses, trips, trucks, zones } from "./trucks.schema";
 
 export async function listHubs(db: Db): Promise<HubsResponse> {
@@ -39,12 +40,13 @@ export async function listTrucks(db: Db): Promise<TrucksResponse> {
 }
 
 export async function listTrips(db: Db): Promise<TripsResponse> {
-  const [tripRows, truckRows, hubRows, zoneRows, classRows] = await Promise.all([
+  const [tripRows, truckRows, hubRows, zoneRows, classRows, capacityRows] = await Promise.all([
     db.select().from(trips),
     db.select().from(trucks),
     db.select().from(hubs),
     db.select().from(zones),
     db.select().from(temperatureClasses),
+    db.select().from(tripZoneCapacity),
   ]);
   const truckNameById = new Map(truckRows.map((row) => [row.id, row.name]));
   const hubNameById = new Map(hubRows.map((row) => [row.id, row.name]));
@@ -55,6 +57,10 @@ export async function listTrips(db: Db): Promise<TripsResponse> {
     list.push(zone);
     zonesByTruck.set(zone.truckId, list);
   }
+  // BR-4, BR-10: free slots per trip/zone, now that bookings exist (Q-50).
+  const bookedSlotsByTripZone = new Map(
+    capacityRows.map((row) => [`${row.tripId}:${row.zoneId}`, row.bookedSlots]),
+  );
 
   return tripRows.map((trip) => ({
     id: trip.id,
@@ -67,13 +73,15 @@ export async function listTrips(db: Db): Promise<TripsResponse> {
     departsAt: trip.departsAt,
     arrivesAt: trip.arrivesAt,
     status: trip.status,
-    zones: (zonesByTruck.get(trip.truckId) ?? []).map((zone) => ({
-      id: zone.id,
-      className: classNameById.get(zone.temperatureClassId) ?? zone.temperatureClassId,
-      slotCount: zone.slotCount,
-      // BR-4: free slots per trip/zone; always full in phase 2 (Q-50).
-      freeSlots: zone.slotCount,
-      status: zone.status,
-    })),
+    zones: (zonesByTruck.get(trip.truckId) ?? []).map((zone) => {
+      const bookedSlots = bookedSlotsByTripZone.get(`${trip.id}:${zone.id}`) ?? 0;
+      return {
+        id: zone.id,
+        className: classNameById.get(zone.temperatureClassId) ?? zone.temperatureClassId,
+        slotCount: zone.slotCount,
+        freeSlots: zone.slotCount - bookedSlots,
+        status: zone.status,
+      };
+    }),
   }));
 }

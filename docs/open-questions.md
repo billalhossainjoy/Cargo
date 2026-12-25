@@ -63,3 +63,6 @@ Nothing here may be assumed. Answer by ID. Answers go into [requirements.md](req
 | Q-48 | Demonstrating a live change in phase 2 before simulators exist | [Decision 006](decisions/006-manual-status-change-foundation.md) |
 | Q-49 | Exact seed data figures | Implementer's choice, if reasonable, deterministic, and internally consistent (BR-7) |
 | Q-50 | Partly booked seed trips before the Booking module exists | Phase 2 seeds full capacity; partly booked trips wait for phase 3 (BR-7) |
+| Q-51 | BR-9's "fullest truck" tie-break | Fewest free slots remaining in the compatible zone after allocation; then lower trip ID (BR-9) |
+| Q-52 | Split booking cancellation when one part's trip has departed | Blocked entirely; no partial cancellation (BR-14) |
+| Q-53 | Driving a booking from confirmed to in transit/delivered | Tied to the existing manual trip status-change mechanism in phase 3; automatic departure/arrival simulation deferred (BR-12) |

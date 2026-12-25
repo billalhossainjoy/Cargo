@@ -95,6 +95,34 @@ Ran the `reviewer` agent against all of phase 2 (T1–T12 plus the two Select fi
 
 Also flagged, not fixed: `docs/architecture.md`'s described client folder layout (`routes/` as one-folder-per-feature; a `components/layouts/`, `components/shared/` split) doesn't match the actual flat `routes/` files or the real `components/` contents — this predates phase 2 (last touched when the docs were first drafted) and architecture.md is a structural sketch, not a spec, so left alone pending a decision on whether it's worth reconciling.
 
+## 2026-12-26 — feat: build phase 3 (booking, allocation, idempotency)
+
+Drafted and approved [docs/specs/003-booking-allocation.md](docs/specs/003-booking-allocation.md). Three open questions it raised were answered by the owner and recorded in requirements.md (BR-9, BR-12, BR-14) and open-questions.md: BR-9's "fullest truck" tie-break is the fewest free slots remaining in the matching zone, then the lower trip id; a split booking cannot be partly cancelled — any one allocated trip departing blocks cancelling the whole booking; and a booking's status follows its trip's status through decision 006's existing manual action (`in_transit` when the trip does, `delivered` once every allocated trip is `completed`), with automatic time-based trip progression deferred to a later phase. tasks.md broke the spec into T13–T23.
+
+Built T13: the booking schema and migration (`apps/api/src/modules/booking/booking.schema.ts`) — `bookings`, `booking_allocations`, `trip_zone_capacity` (free capacity per trip per zone, with a database CHECK keeping `bookedSlots` within `[0, slotCount]` — decision 002's backstop), and the new idempotency module's `idempotency_keys` table (unique key constraint). The migration backfills a full-capacity `trip_zone_capacity` row for every trip/zone pair phase 2 already seeded; `seed.ts` now inserts these rows itself for trips it creates going forward.
+
+Built T14: the idempotency module (`apps/api/src/modules/idempotency/`) — a `withIdempotency` wrapper that replays a fresh (within 24h) key's stored result, including a rejection, when the retried request's content hashes the same; errors if the content differs; otherwise runs the effect and stores its result under the key in the same transaction. If a concurrent duplicate request wins the race to store the key first, it rolls back its own effect and replays the winner's result instead of erroring.
+
+Built T15: the trip/zone selection algorithm (`apps/api/src/modules/booking/booking.selection.ts`, pure and unit-tested) — picks any single candidate with enough free capacity alone (earliest arrival within the deadline, then fewest free slots remaining, then lower trip id); only when none alone has room does it split across the fewest trips, taken in that same rank order, each covering up to its own free capacity.
+
+Built T16 and T17: `POST /api/bookings` and `POST /api/bookings/:id/cancel` (`apps/api/src/modules/booking/booking.service.ts`, `booking.routes.ts`), both requiring an `Idempotency-Key` header. Creation locks the candidate trips' `trip_zone_capacity` rows (`FOR UPDATE`, in trip-id order) before selecting, so concurrent bookings for the same route/class/trip wait for each other instead of racing on a stale free-slot count; a confirmed booking writes a `booking`-category audit entry and `booking`/`trip` events, a rejection writes a `rejection`-category entry. Cancellation blocks entirely if any allocated trip has departed — judged by the trip's `departsAt` passing, not the manual status field — otherwise frees every part's capacity atomically.
+
+Built T18: extended `setTripStatus` (`apps/api/src/modules/trucks/trucks.service.ts`) to move linked bookings along in the same transaction as the trip's status write — `confirmed` → `in_transit` when the trip does, and `in_transit` → `delivered` once every one of a booking's allocated trips is `completed`.
+
+Built T19: `GET /api/trips`' free-slot computation (`apps/api/src/modules/trucks/trucks.repository.ts`) now reads `trip_zone_capacity` instead of assuming zero bookings, now that real ones exist.
+
+Built T20 and T21 in the client: a Bookings page (`apps/client/src/features/booking/`) listing bookings with a cancel control, kept live over the existing SSE channel via a `booking`-event hook; and an ERP simulator panel to place a single booking, retry the last one under the same idempotency key, or fire a surge of 20 concurrent requests at the same route/class/pallet count — scaled down from BR-16's exact figures for a clickable live demo, not a replacement for T22's test.
+
+Built T22: `apps/api/tests/integration/booking-surge.test.ts` — 500 concurrent `POST /api/bookings` requests against a single trip/zone seeded with exactly 50 free slots; exactly 50 succeed, none oversold, every request answered (BR-16).
+
+T23: checked the spec's acceptance criteria against the new test suite (`booking-selection.test.ts` plus four `booking-*` integration test files, 58 tests total in `apps/api`) and manual curl smoke tests against the running dev stack — all pass. The console's own rendering (the Bookings page, the ERP simulator's controls) is verified by code review and the typechecked build only, not by opening it in an actual browser — no browser tool was available in this session, the same gap phase 2's T9 noted. `pnpm lint` and `pnpm typecheck` pass for the whole workspace.
+
+## 2026-12-26 — fix: regenerate the client route tree; close out phase 3
+
+The console showed a blank page after T20/T21 added `apps/client/src/routes/bookings.tsx`. `apps/client/src/routeTree.gen.ts` is generated by `@tanstack/router-plugin` and is normally never hand-edited, but its auto-regeneration was failing inside the `client` container's file watcher (`EXDEV: cross-device link not permitted`, renaming the plugin's tmp file into `src/` across a mount boundary), so it still reflected only the phase 2 routes. Ran `pnpm --filter @cargo/client build` on the host, where the same rename stays on one filesystem, to have the plugin regenerate it properly; the only difference from the version checked in partway through phase 3 was declaration order, confirming the route tree itself was not the defect — the blank page was caused by the container never picking up the new route at all. The `client` container's dev server picked up the corrected file via its existing bind mount and reloaded cleanly. The underlying `EXDEV` failure in the container's file watcher is unresolved and will recur on the next route file change; it needs a Docker Compose/volume fix, out of scope here.
+
+Owner reviewed and closed out phase 3 (T13–T23); `docs/tasks.md` now points at drafting the phase 4 spec (alerts and triage).
+
 <!-- session-logs:start -->
 # AI coding session logs
 

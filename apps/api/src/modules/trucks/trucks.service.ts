@@ -1,8 +1,71 @@
 import type { TripStatus, ZoneStatus } from "@cargo/shared";
-import { eq } from "drizzle-orm";
-import type { Db } from "../../lib/db";
+import { and, eq, inArray } from "drizzle-orm";
+import type { Db, DbLike } from "../../lib/db";
+import { bookingAllocations, bookings } from "../booking/booking.schema";
 import { publishEvent } from "../events";
 import { trips, zones } from "./trucks.schema";
+
+/**
+ * Moves bookings along with the trip's status (BR-12, Q-53, decision 006):
+ * a confirmed booking with an allocation on this trip moves to in_transit
+ * when the trip does; an in_transit booking moves to delivered once every
+ * one of its allocated trips is completed.
+ */
+async function moveLinkedBookings(tx: DbLike, tripId: string, tripStatus: TripStatus) {
+  if (tripStatus === "in_transit") {
+    const allocations = await tx
+      .select({ bookingId: bookingAllocations.bookingId })
+      .from(bookingAllocations)
+      .innerJoin(bookings, eq(bookings.id, bookingAllocations.bookingId))
+      .where(and(eq(bookingAllocations.tripId, tripId), eq(bookings.status, "confirmed")));
+    const bookingIds = [...new Set(allocations.map((row) => row.bookingId))];
+    if (bookingIds.length === 0) {
+      return;
+    }
+    await tx.update(bookings).set({ status: "in_transit" }).where(inArray(bookings.id, bookingIds));
+    for (const bookingId of bookingIds) {
+      await publishEvent(tx, {
+        entityType: "booking",
+        entityId: bookingId,
+        payload: { status: "in_transit" },
+      });
+    }
+    return;
+  }
+
+  if (tripStatus === "completed") {
+    const allocations = await tx
+      .select({ bookingId: bookingAllocations.bookingId })
+      .from(bookingAllocations)
+      .innerJoin(bookings, eq(bookings.id, bookingAllocations.bookingId))
+      .where(and(eq(bookingAllocations.tripId, tripId), eq(bookings.status, "in_transit")));
+    const bookingIds = [...new Set(allocations.map((row) => row.bookingId))];
+    for (const bookingId of bookingIds) {
+      const parts = await tx
+        .select({ tripId: bookingAllocations.tripId })
+        .from(bookingAllocations)
+        .where(eq(bookingAllocations.bookingId, bookingId));
+      const partTrips = await tx
+        .select({ status: trips.status })
+        .from(trips)
+        .where(
+          inArray(
+            trips.id,
+            parts.map((part) => part.tripId),
+          ),
+        );
+      const allDelivered = partTrips.every((part) => part.status === "completed");
+      if (allDelivered) {
+        await tx.update(bookings).set({ status: "delivered" }).where(eq(bookings.id, bookingId));
+        await publishEvent(tx, {
+          entityType: "booking",
+          entityId: bookingId,
+          payload: { status: "delivered" },
+        });
+      }
+    }
+  }
+}
 
 /**
  * Sets a trip's status directly — the minimal manual action decision 006
@@ -16,6 +79,7 @@ export async function setTripStatus(db: Db, tripId: string, status: TripStatus) 
       return null;
     }
     await publishEvent(tx, { entityType: "trip", entityId: tripId, payload: { status } });
+    await moveLinkedBookings(tx, tripId, status);
     return trip;
   });
 }

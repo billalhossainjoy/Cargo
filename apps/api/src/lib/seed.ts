@@ -1,5 +1,6 @@
 import type { InferInsertModel } from "drizzle-orm";
 import { loadEnv } from "../config/env";
+import { tripZoneCapacity } from "../modules/booking/booking.schema";
 import {
   dispatchers,
   hubDriveTimes,
@@ -122,12 +123,21 @@ async function seed(tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) {
     )
     .returning();
 
-  await tx.insert(zones).values(
-    truckRows.flatMap((truck) => [
-      { truckId: truck.id, temperatureClassId: frozenId, slotCount: FROZEN_SLOT_COUNT },
-      { truckId: truck.id, temperatureClassId: chilledId, slotCount: CHILLED_SLOT_COUNT },
-    ]),
-  );
+  const zoneRows = await tx
+    .insert(zones)
+    .values(
+      truckRows.flatMap((truck) => [
+        { truckId: truck.id, temperatureClassId: frozenId, slotCount: FROZEN_SLOT_COUNT },
+        { truckId: truck.id, temperatureClassId: chilledId, slotCount: CHILLED_SLOT_COUNT },
+      ]),
+    )
+    .returning();
+  const zonesByTruck = new Map<string, typeof zoneRows>();
+  for (const zone of zoneRows) {
+    const list = zonesByTruck.get(zone.truckId) ?? [];
+    list.push(zone);
+    zonesByTruck.set(zone.truckId, list);
+  }
 
   // BR-4, BR-7: each active truck runs a chain of direct trips around the
   // hubs, departing after seeding (times relative to startup) with every
@@ -152,7 +162,20 @@ async function seed(tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) {
       departsAt = new Date(arrivesAt.getTime() + 15 * 60_000);
     }
   });
-  await tx.insert(trips).values(tripValues);
+  const tripRows = await tx.insert(trips).values(tripValues).returning();
+
+  // Phase 3 (BR-4, BR-9): every trip starts with full free capacity in
+  // each of its truck's zones.
+  await tx.insert(tripZoneCapacity).values(
+    tripRows.flatMap((trip) =>
+      (zonesByTruck.get(trip.truckId) ?? []).map((zone) => ({
+        tripId: trip.id,
+        zoneId: zone.id,
+        slotCount: zone.slotCount,
+        bookedSlots: 0,
+      })),
+    ),
+  );
 
   logger.info(
     `Seed: inserted ${hubRows.length} hubs, ${truckRows.length} trucks (${STANDBY_COUNT} standby), ${tripValues.length} trips`,

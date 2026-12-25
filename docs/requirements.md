@@ -77,12 +77,12 @@ Trucks, Booking, Allocation, Emergency, Rescue Planner, Idempotency, Dispatcher,
 ### Booking
 
 - **BR-8** A request holds: customer name, temperature class (one per booking), pallet count, origin hub, destination hub, latest acceptable arrival, ERP order reference.
-- **BR-9** The platform chooses the truck: earliest arrival within the deadline, then the fullest truck.
+- **BR-9** The platform chooses the truck: earliest arrival within the deadline, then the fullest truck — measured by fewest free slots remaining in the compatible temperature zone after allocation. If still tied, the lower trip ID wins (Q-51).
 - **BR-10** A booking is split only when no single truck has room. It uses the fewest trucks, every part meets the deadline, and it is saved all-or-nothing.
 - **BR-11** A booking is confirmed immediately or rejected with a reason.
-- **BR-12** Booking status: confirmed, in transit, delivered, cancelled. Rescue-related statuses are open (Q-44).
+- **BR-12** Booking status: confirmed, in transit, delivered, cancelled. Rescue-related statuses are open (Q-44). A confirmed booking moves to in transit when the first of its allocated trips departs (via the manual trip status-change mechanism, decision 006), and to delivered once every one of its parts has been delivered. Automated departure and arrival simulation is deferred to a later phase (Q-53).
 - **BR-13** Only scheduled trips that have not departed can be booked.
-- **BR-14** A booking can be cancelled, as a whole, before departure. This frees its slots. It cannot be modified.
+- **BR-14** A booking can be cancelled, as a whole, before departure. This frees its slots. It cannot be modified. For a split booking, cancellation is blocked entirely if any of its allocated trips has already departed; partial cancellation is out of scope. If none have departed, cancelling frees all reserved capacity atomically (Q-52).
 - **BR-15** Every request carries an idempotency key. The same key with the same content returns the original result, including a rejection. The same key with different content is an error. Keys are kept for 24 hours.
 - **BR-16** Surge test: 500 concurrent requests for 50 remaining slots, with no overselling, no partial booking, and an answer to every request.
 

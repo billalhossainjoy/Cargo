@@ -2,10 +2,12 @@ import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { useLiveBookingEvents } from "@/features/booking";
 import { useLiveTruckEvents } from "@/features/trucks";
 
 function RootLayout() {
   useLiveTruckEvents();
+  useLiveBookingEvents();
 
   return (
     <SidebarProvider>
