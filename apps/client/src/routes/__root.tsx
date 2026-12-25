@@ -2,9 +2,12 @@ import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { useLiveTruckEvents } from "@/features/trucks";
 
-export const Route = createRootRoute({
-  component: () => (
+function RootLayout() {
+  useLiveTruckEvents();
+
+  return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
@@ -18,5 +21,7 @@ export const Route = createRootRoute({
         </main>
       </SidebarInset>
     </SidebarProvider>
-  ),
-});
+  );
+}
+
+export const Route = createRootRoute({ component: RootLayout });

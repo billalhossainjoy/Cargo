@@ -1,4 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { DashboardPage } from "@/features/trucks";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: DashboardPage });
+export const Route = createFileRoute("/")({
+  beforeLoad: () => {
+    throw redirect({ to: "/trucks" });
+  },
+});

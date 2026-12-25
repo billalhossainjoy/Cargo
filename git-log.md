@@ -65,6 +65,14 @@ At the owner's request, removed the frontend health check page from phase 1 (`ap
 
 Verified with `pnpm lint`, `pnpm typecheck`, `apps/api`'s test suite (32 passing), a client production build, and a `docker compose up --build` smoke test (clean container logs, correct page title served). The rendered sidebar itself was not opened in a browser — no browser tool was available in this session. Marked T11 done in tasks.md.
 
+## 2026-12-26 — feat: split the dashboard into Trucks and Trips pages (T12)
+
+Built T12: replaced the single dashboard page with two routes, `/trucks` (hubs + trucks, `TrucksPage`) and `/trips` (`TripsPage`); `/` now redirects to `/trucks` via a `beforeLoad` redirect instead of rendering anything itself. `AppSidebar`'s nav now has "Trucks" and "Trips" entries instead of one "Dashboard" entry. Deleted the now-unused `DashboardPage`, `TrucksOverview`, and `DashboardStats`.
+
+Split the T10 stat row into `TruckStats` (hubs, trucks with standby count, zones failed) on the Trucks page and `TripStats` (trips, in transit, broken down) on the Trips page, factoring the shared card markup into a `StatGrid`/`Stat` component both call — same underlying data as before, just split by page instead of shown together. Moved the `useLiveTruckEvents()` SSE subscription from the old overview component up to the root layout, so both pages stay live-updated regardless of which one is open, and switching between them doesn't reopen the `EventSource` connection.
+
+Verified with `pnpm lint`, `pnpm typecheck`, `apps/api`'s test suite (32 passing), a client production build (which also regenerates `routeTree.gen.ts` for the two new routes), and a `docker compose up --build` smoke test (clean container logs, `/`, `/trucks`, and `/trips` all serving the app shell). As before, the actual client-side routing and page content were not checked in a real browser — no browser tool was available in this session. Marked T12 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
