@@ -6,10 +6,7 @@ Nothing here may be assumed. Answer by ID. Answers go into [requirements.md](req
 
 ## Open
 
-| ID | Question | Phase |
-| --- | --- | --- |
-| Q-44 | Which booking and trip statuses apply during and after a rescue? | 5 |
-| Q-45 | How is a rescue truck's detour checked against its own deadlines, including scheduled trucks leaving early? | 5 |
+None.
 
 ## Answered
 
@@ -76,3 +73,16 @@ Nothing here may be assumed. Answer by ID. Answers go into [requirements.md](req
 | Q-61 | Does each breakdown event need its own resolve action? | No, one resolve clears every open breakdown fault on the case (BR-48) |
 | Q-62 | Does a delay event need the same unique-message-ID dedup as readings/breakdowns? | Yes (BR-50) |
 | Q-63 | How does the close-case action know a cooling failure has recovered, when nothing today records a reading's in-range state once escalated? | [Decision 009](decisions/009-cooling-failure-recovery-tracking.md) |
+| Q-64 | What state(s) on a case actually call for a rescue plan? | Only an escalated `cooling_failure` zone alert, never a plain `warning` (BR-51) |
+| Q-65 | Does a `broken_down` truck with every zone still cooling fine need a rescue plan? | No — the dispatcher's resolve-breakdown action is relied on instead (BR-51) |
+| Q-66 | When a `broken_down` truck has only some zones failing, is the cargo needing rescue the whole truck or only the failing zone(s)? | Only the failing zone(s) (BR-51) |
+| Q-67 | How is a rescue truck's drive time to a stranded truck's mid-route estimated position computed, given only pairwise hub drive times? | Full interpolation (BR-52) |
+| Q-68 | What time limit bounds BR-27's fit check when there is no active spoilage clock? | Moot — BR-51 (Q-64, Q-65) means a plan is never generated without one |
+| Q-69 | When BR-30's three ranking criteria all tie, what decides the final order? | Lower truck ID (BR-54) |
+| Q-70 | What re-triggers rescue-plan recomputation for a critical case? | A periodic sweep, as decision 008 used for no-signal detection (BR-55) |
+| Q-71 | Which phase builds BR-32's "mark booking at risk or lost" action? | Phase 7, via a new `riskStatus` column (BR-56) |
+| Q-44 | Which booking and trip statuses apply during and after a rescue? | None new — unchanged; only `booking_allocations` moves (BR-56) |
+| Q-45 | How is a rescue truck's detour checked against its own deadlines, including scheduled trucks leaving early? | Early departure allowed; checked per booking (BR-53) |
+| Q-72 | What is the unit that gets one AI explanation: a zone alert's current rescue plan, or the whole emergency case? | One per zone alert's current rescue plan, not per case (BR-57) |
+| Q-73 | Does a critical zone's lone partial plan, or a critical zone with no plan at all, still get an AI explanation — of what? | Yes, every outcome gets one: full (ranking), partial (shortfall), or none (why no candidate qualified) (BR-58) |
+| Q-74 | How often is a new explanation generated for the same zone alert: every recompute (including the critical-zone sweep), or only on a specific change? | Only when the result changes meaningfully; Ollama is not called for an unchanged sweep recompute (BR-59) |

@@ -2,10 +2,30 @@
 
 ## Now
 
-Phase 4 is built (see "Done (phase 4)" below). Next:
+Phase 5 is built and reviewed (see "Done (phase 5)" below). The [phase 6 spec](specs/006-ai-explanations.md) is approved. Tasks, one at a time:
 
-- [ ] Owner reviews phase 4.
-- [ ] Draft the phase 5 spec (rescue plan generation and ranking, BR-23 to BR-32) once reviewed.
+- [ ] Owner reviews phase 5.
+- [ ] T43. Ollama in Docker Compose; a short speed test on the dev machine to pick the model (BR-39); record the choice as a decision.
+- [ ] T44. Rescue module: `rescue_plan_explanations` schema and migration (BR-57 to BR-59).
+- [ ] T45. Shared Zod types: the model's expected output shape, and the explanation fields added to the rescue-plans API response.
+- [ ] T46. Explanation generation: build the prompt from the engine's real per-attempt figures for all three outcomes (full/partial/none, BR-58), call Ollama with a 30-second timeout, validate output with Zod, store ready/unavailable, write the audit entry (BR-38, BR-40).
+- [ ] T47. BR-59's reuse-vs-regenerate comparison; wire generation into the rescue sweep (decision 010) so an attempt runs after each plan-generation attempt without blocking it.
+- [ ] T48. Extend `GET /api/emergency-cases/:id/rescue-plans` with each zone alert's explanation state/text; publish `rescue-plan-explanation`.
+- [ ] T49. Console: show each zone alert's explanation (ready/pending/unavailable) in the Emergency Cases view.
+- [ ] T50. Check the spec's acceptance criteria end-to-end; update docs and `git-log.md`.
+
+## Done (phase 5)
+
+Phase 5, from the [approved spec](specs/005-rescue-planner.md), one task at a time. T37–T40 (the rescue engine and its API) and T41 (console) were built by two parallel subagents against a shared, pre-built contract (`packages/shared/src/rescue.ts`, the schema and migration) — the same approach phase 4 used for T32/T33 — then reviewed together by the `reviewer` agent before being marked done:
+
+- [x] T35. Rescue module schema and migration: `rescue_plans`, `rescue_plan_legs`; config for the transfer minutes (BR-23) and sweep interval (BR-55).
+- [x] T36. Shared Zod types for a rescue plan and its legs in `packages/shared` — the contract the engine and console both built against.
+- [x] T37. Rescue engine: position/drive-time estimate (BR-24, BR-52, including an in-transit candidate), candidate discovery and filtering (BR-25, BR-3), the detour/deadline safety check (BR-26, BR-53), the fit-within-spoilage check (BR-23, BR-27).
+- [x] T38. Rescue engine: splitting (BR-28), ranking and tie-break (BR-30, BR-54), the late flag (BR-29), critical/partial handling (BR-32) — persists `rescue_plans`/`rescue_plan_legs`, supersedes the prior current plan rather than deleting it (BR-38), publishes events.
+- [x] T39. Trigger wiring: one periodic sweep covers both BR-51's trigger and BR-55's recompute ([decision 010](decisions/010-rescue-plan-generation-sweep.md)), rather than a hook into the alerts module — keeps `rescue` decoupled from `alerts`.
+- [x] T40. `GET /api/emergency-cases/:id/rescue-plans`.
+- [x] T41. Console: Emergency Cases view shows each case's rescue plan(s) — full/partial/critical, legs, late flag — read-only (approval is phase 7); live via the existing SSE channel (`rescue-plan` event).
+- [x] T42. Checked the spec's acceptance criteria end-to-end against the actual test files (all 10 pass — see [005-rescue-planner.md](specs/005-rescue-planner.md#acceptance-criteria)); whole-workspace `pnpm typecheck`, `pnpm lint`, and `pnpm test` pass (124/124). The `reviewer` agent found no invented business rules and confirmed BR-31 (no capacity/booking/trip row ever written by generation) and BR-56 (no booking/trip status ever changed) hold throughout; it also found two documentation gaps, now fixed: `docs/tasks.md` was stale (this entry), and one acceptance-criteria test citation overstated its own test's coverage (corrected in the spec to note that case is unreachable by construction rather than separately tested). Two judgment calls are called out, not silently decided: the late flag (BR-29) checks every leg against the *earliest* deadline among a zone's several stranded bookings rather than each leg's own cargo's deadline specifically (documented in the spec's Behaviour section — worth the owner confirming), and the new sweep has the same unhardened overlapping-tick risk `sweepNoSignalWarnings` already had (decision 010, not a new risk). As in phases 2–4, the console's own rendering is verified by code review, the typechecked production build, and the API-level tests, not by opening it in an actual browser.
 
 ## Done (phase 4)
 
@@ -60,6 +80,9 @@ Two follow-up fixes after T12, not tied to a task number: the status `Select`'s 
 
 ## Done
 
+- [x] Owner approves the phase 5 spec.
+- [x] Draft the phase 5 spec (rescue plan generation and ranking); owner answered Q-44, Q-45, Q-64 to Q-71 along the way.
+- [x] Owner reviews phase 4.
 - [x] Owner approves the phase 4 spec.
 - [x] Draft the phase 4 spec (alerts and triage); owner answered Q-42, Q-43, Q-46, Q-54 to Q-61 along the way.
 - [x] Owner reviews phase 3.

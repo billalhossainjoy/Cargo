@@ -4,6 +4,8 @@ import { loadEnv } from "./config/env";
 import { createDb } from "./lib/db";
 import { logger } from "./lib/logger";
 import { sweepNoSignalWarnings } from "./modules/alerts";
+import { sweepRescuePlans } from "./modules/rescue";
+import { RESCUE_SWEEP_INTERVAL_MS } from "./modules/rescue/rescue.config";
 
 const env = loadEnv();
 const db = createDb(env.DATABASE_URL);
@@ -15,6 +17,12 @@ const NO_SIGNAL_SWEEP_INTERVAL_MS = 5_000;
 setInterval(() => {
   sweepNoSignalWarnings(db).catch((error) => logger.error("No-signal sweep failed", error));
 }, NO_SIGNAL_SWEEP_INTERVAL_MS);
+
+// BR-51, BR-55, decision 010: the same sweep both generates a critical
+// zone's first plan and recomputes a still-partial one as trucks change.
+setInterval(() => {
+  sweepRescuePlans(db).catch((error) => logger.error("Rescue-plan sweep failed", error));
+}, RESCUE_SWEEP_INTERVAL_MS);
 
 serve({ fetch: app.fetch, port: env.API_PORT }, ({ port }) => {
   logger.info(`API listening on port ${port}`);

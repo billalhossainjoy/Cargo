@@ -50,6 +50,13 @@
       "when": 1798231998881,
       "tag": "0006_lame_gamora",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798234794209,
+      "tag": "0007_cynical_sally_floyd",
+      "breakpoints": true
     }
   ]
 }

@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { RescuePlans } from "@/features/rescue";
 import { dispatchersQuery } from "@/features/trucks/api/trucks.queries";
 import { useCloseCase, useResolveBreakdown } from "../api/alerts.mutations";
 import { emergencyCasesQuery } from "../api/alerts.queries";
@@ -130,6 +131,9 @@ function CaseRow({
               )}
             </div>
           ))}
+          {emergencyCase.zoneAlerts.some(
+            (alert) => alert.type === "cooling_failure" && alert.status === "open",
+          ) && <RescuePlans caseId={emergencyCase.id} />}
         </div>
       </TableCell>
       <TableCell>

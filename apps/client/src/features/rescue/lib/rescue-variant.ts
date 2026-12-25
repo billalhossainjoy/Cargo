@@ -1,0 +1,21 @@
+import type { CaseRescuePlan } from "@cargo/shared";
+
+type Variant = "default" | "destructive" | "secondary" | "outline";
+
+/**
+ * Three states per BR-28/BR-30/BR-32 (spec 005): a full plan covers every
+ * stranded pallet (critical false); a partial plan covers some (critical
+ * true, plan non-null); critical with no plan means no candidate qualifies
+ * at all (critical true, plan null) — the most severe of the three.
+ */
+export function rescueCoverageVariant(entry: CaseRescuePlan): Variant {
+  if (entry.critical && !entry.plan) return "destructive";
+  if (entry.critical) return "secondary";
+  return "outline";
+}
+
+export function rescueCoverageLabel(entry: CaseRescuePlan): string {
+  if (entry.critical && !entry.plan) return "critical — no plan";
+  if (entry.critical) return "critical — partial plan";
+  return "full plan";
+}

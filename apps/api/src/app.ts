@@ -5,6 +5,7 @@ import { alertsRoutes } from "./modules/alerts";
 import { bookingRoutes } from "./modules/booking";
 import { eventsRoutes } from "./modules/events";
 import { healthRoutes } from "./modules/health";
+import { rescueRoutes } from "./modules/rescue";
 import { trucksRoutes } from "./modules/trucks";
 
 export function createApp(db: Db) {
@@ -15,7 +16,8 @@ export function createApp(db: Db) {
     .route("/events", eventsRoutes(db))
     .route("/", trucksRoutes(db))
     .route("/", bookingRoutes(db))
-    .route("/", alertsRoutes(db));
+    .route("/", alertsRoutes(db))
+    .route("/", rescueRoutes(db));
 }
 
 export type AppType = ReturnType<typeof createApp>;
