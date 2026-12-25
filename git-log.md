@@ -37,6 +37,14 @@ Built T7: `PATCH /api/trips/:id/status` and `PATCH /api/zones/:id/status` ([deci
 
 Introduced `DbLike` in `apps/api/src/lib/db.ts` — a `Db` narrowed to the query-builder methods a `db.transaction` callback's handle also has (it lacks `$client`) — and switched `recordAuditEntry` and `publishEvent` to take it, which is what let `trucks.service.ts` actually pass its transaction handle into `publishEvent` and have it type-check. Added `apps/api/tests/integration/trucks-status.test.ts`. Marked T7 done in tasks.md.
 
+## 2026-12-26 — feat: add the trucks console page (T8)
+
+Built T8: `apps/client/src/features/trucks/` — a console page with a `HubsCard` (drive-time table), `TrucksCard` (each truck's standby hub and zones with a status `Select`), and `TripsCard` (each trip's route, times, free slots, and a status `Select`), composed in `TrucksOverview` and wired into `health-page.tsx` below the existing health card. Reads go through TanStack Query (`trucks.queries.ts`), writes through two mutation hooks calling T7's PATCH routes (`trucks.mutations.ts`), and `use-live-truck-events.ts` opens `/api/events` with the browser's native `EventSource` and invalidates the trucks/trips queries on `trip` or `zone` events — reconnects resend `Last-Event-ID` automatically, so no replay logic was needed client-side. Added the shadcn `button`, `select`, and `table` components (pulling in `lucide-react`).
+
+Rewrote `trucks.routes.ts`'s two PATCH handlers to validate their body with `@hono/zod-validator` instead of parsing `c.req.json()` by hand: the manual version gave the Hono RPC client no way to know the request body's shape, so `rpc.api.trips[":id"].status.$patch(...)` failed to type-check from the client. The validator also returns its own 400 on a bad body, which the existing test already covered.
+
+Verified with `pnpm typecheck`, `pnpm lint`, and `apps/api`'s test suite (32 passing) against the final state, plus a full `docker compose up --build` of the stack: checked container logs, curled the read routes, and drove a real PATCH through to a trip and back to confirm the write path the console's `Select` uses actually works end to end. No browser or screenshot tool was available in this session, so the page itself was not visually checked — that still needs a look in an actual browser. Marked T8 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
