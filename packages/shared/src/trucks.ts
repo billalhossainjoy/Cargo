@@ -16,6 +16,13 @@ export const hubsResponseSchema = z.object({
 });
 export type HubsResponse = z.infer<typeof hubsResponseSchema>;
 
+// BR-37: the seeded list a dispatcher picks a name from.
+export const dispatcherSchema = z.object({ id: z.string(), name: z.string() });
+export type Dispatcher = z.infer<typeof dispatcherSchema>;
+
+export const dispatchersResponseSchema = z.array(dispatcherSchema);
+export type DispatchersResponse = z.infer<typeof dispatchersResponseSchema>;
+
 // BR-5
 export const zoneStatusSchema = z.enum(["ok", "failed"]);
 export type ZoneStatus = z.infer<typeof zoneStatusSchema>;

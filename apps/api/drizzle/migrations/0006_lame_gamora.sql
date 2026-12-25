@@ -1,0 +1,1 @@
+ALTER TABLE "zone_alerts" ADD COLUMN "recoveredAt" timestamp with time zone;

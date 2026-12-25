@@ -1,3 +1,9 @@
-export { listHubs, listTrips, listTrucks } from "./trucks.repository";
+export {
+  findDispatcherByName,
+  listDispatchers,
+  listHubs,
+  listTrips,
+  listTrucks,
+} from "./trucks.repository";
 export { trucksRoutes } from "./trucks.routes";
-export { setTripStatus, setZoneStatus } from "./trucks.service";
+export { setTripStatus, setTripStatusTx, setZoneStatus } from "./trucks.service";

@@ -1,4 +1,5 @@
 import {
+  dispatchersResponseSchema,
   hubsResponseSchema,
   setTripStatusRequestSchema,
   setZoneStatusRequestSchema,
@@ -9,7 +10,7 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { AppError } from "../../errors/app-error";
 import type { Db } from "../../lib/db";
-import { listHubs, listTrips, listTrucks } from "./trucks.repository";
+import { listDispatchers, listHubs, listTrips, listTrucks } from "./trucks.repository";
 import { setTripStatus, setZoneStatus } from "./trucks.service";
 
 export function trucksRoutes(db: Db) {
@@ -17,6 +18,9 @@ export function trucksRoutes(db: Db) {
     .get("/hubs", async (c) => c.json(hubsResponseSchema.parse(await listHubs(db))))
     .get("/trucks", async (c) => c.json(trucksResponseSchema.parse(await listTrucks(db))))
     .get("/trips", async (c) => c.json(tripsResponseSchema.parse(await listTrips(db))))
+    .get("/dispatchers", async (c) =>
+      c.json(dispatchersResponseSchema.parse(await listDispatchers(db))),
+    )
     .patch("/trips/:id/status", zValidator("json", setTripStatusRequestSchema), async (c) => {
       const trip = await setTripStatus(db, c.req.param("id"), c.req.valid("json").status);
       if (!trip) {

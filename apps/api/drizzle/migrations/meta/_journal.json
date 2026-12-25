@@ -29,6 +29,27 @@
       "when": 1798225569376,
       "tag": "0003_concerned_puff_adder",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798229668572,
+      "tag": "0004_mighty_zaladane",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798230401999,
+      "tag": "0005_orange_gressill",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798231998881,
+      "tag": "0006_lame_gamora",
+      "breakpoints": true
     }
   ]
 }

@@ -8,9 +8,6 @@ Nothing here may be assumed. Answer by ID. Answers go into [requirements.md](req
 
 | ID | Question | Phase |
 | --- | --- | --- |
-| Q-42 | A truck breaks down but its cooling still works: what time limit applies to its cargo? | 4 |
-| Q-43 | Cooling recovers after a warning or a declared failure: what happens to the case? | 4 |
-| Q-46 | Does a breakdown affect the spoilage clock of every zone? Do zone failures on one truck keep separate clocks? | 4 |
 | Q-44 | Which booking and trip statuses apply during and after a rescue? | 5 |
 | Q-45 | How is a rescue truck's detour checked against its own deadlines, including scheduled trucks leaving early? | 5 |
 
@@ -66,3 +63,16 @@ Nothing here may be assumed. Answer by ID. Answers go into [requirements.md](req
 | Q-51 | BR-9's "fullest truck" tie-break | Fewest free slots remaining in the compatible zone after allocation; then lower trip ID (BR-9) |
 | Q-52 | Split booking cancellation when one part's trip has departed | Blocked entirely; no partial cancellation (BR-14) |
 | Q-53 | Driving a booking from confirmed to in transit/delivered | Tied to the existing manual trip status-change mechanism in phase 3; automatic departure/arrival simulation deferred (BR-12) |
+| Q-42 | A truck breaks down but its cooling still works: what time limit applies to its cargo? | No spoilage clock from breakdown alone; only the delay warning applies (BR-41) |
+| Q-43 | Cooling recovers after a warning or a declared failure: what happens to the case? | A plain warning auto-clears; a declared failure needs a dispatcher to close it (BR-42) |
+| Q-46 | Does a breakdown affect the spoilage clock of every zone? Do zone failures on one truck keep separate clocks? | Separate clock per zone; a breakdown doesn't affect any zone's clock by itself (BR-43) |
+| Q-54 | Does a breakdown event (cooling OK) join the truck's one open emergency case? | Yes (BR-44) |
+| Q-55 | Does a delay event join the truck's one open emergency case? | No, it's a separate warning (BR-45) |
+| Q-56 | Does a "no signal" warning auto-clear like a plain out-of-range warning? | Yes (BR-46) |
+| Q-57 | What closes a recovered cooling-failure case? | A dedicated dispatcher "close case" action, audited, with a written reason (BR-47) |
+| Q-58 | Can a case close while something inside it (a zone, a breakdown) is still active? | No — add a manual breakdown-resolution action; closing needs every zone recovered and every breakdown resolved (and, once rescue exists, none active) (BR-48, BR-49) |
+| Q-59 | Does closing a case need a written reason? | Yes (BR-47) |
+| Q-60 | Does resolving a breakdown fault need a written reason? | Yes (BR-48) |
+| Q-61 | Does each breakdown event need its own resolve action? | No, one resolve clears every open breakdown fault on the case (BR-48) |
+| Q-62 | Does a delay event need the same unique-message-ID dedup as readings/breakdowns? | Yes (BR-50) |
+| Q-63 | How does the close-case action know a cooling failure has recovered, when nothing today records a reading's in-range state once escalated? | [Decision 009](decisions/009-cooling-failure-recovery-tracking.md) |

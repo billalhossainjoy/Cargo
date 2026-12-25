@@ -2,7 +2,26 @@
 
 ## Now
 
-- [ ] Draft the phase 4 spec (alerts and triage).
+Phase 4 is built (see "Done (phase 4)" below). Next:
+
+- [ ] Owner reviews phase 4.
+- [ ] Draft the phase 5 spec (rescue plan generation and ranking, BR-23 to BR-32) once reviewed.
+
+## Done (phase 4)
+
+Phase 4, from the [approved spec](specs/004-alerts-triage.md), one task at a time:
+
+- [x] T24. Alerts module schema and migration: `iot_messages` (with a check constraint matching its target column to its message type), `emergency_cases` and `zone_alerts` (each with a partial unique index enforcing one open row per truck/zone), `zone_no_signal_warnings`; `zones.last_reading_at`; `trips.predicted_arrival_at`, `broken_down_at`, `resolved_at`, `resolved_by`, `resolve_reason`. No `truck_faults` table — decision 007 reuses `zones.status`/`trips.status` instead.
+- [x] T25. IoT message idempotency helper (`recordIotMessage`): records a message ID before any effect, skips a repeat with the same content, errors on a reused ID with different content; race-safe via `onConflictDoNothing` on the unique constraint, no 24-hour expiry needed (unlike booking's, decision 002) since a message ID is never legitimately reused. Used by every ingestion route from here on.
+- [x] T26. Alerts module: `POST /api/iot/readings` — per-zone warning/cooling-failure state machine (open, clear, escalate in place), spoilage clock anchored at the first bad reading, `last_reading_at` updated, audit entry, events. Added `temperature_classes.spoilage_limit_minutes` (BR-21, stored as data alongside the class's range rather than hardcoded in code) with a migration backfill. Advisory locks (`pg_advisory_xact_lock`, zone then truck, always in that order) serialize concurrent readings/case-opens since there's no existing row to `FOR UPDATE` the first time.
+- [x] T27. Alerts module: no-signal detection ([decision 008](decisions/008-no-signal-detection.md) — a 5-second in-process sweep, since nothing ever arrives on its own to trigger this check). Opens/joins the truck's case on a stale zone; `ingestReading` clears it reactively on the next reading, in range or not (BR-46).
+- [x] T28. Alerts module: `POST /api/iot/breakdowns` — sets the truck's active trip to `broken_down` (decision 007; `trucks.setTripStatusTx` extracted so this can run inside the alerts module's own transaction) and opens/joins the truck's case, no clock, audit entry, event. 404 if the truck has no active trip; a second breakdown while already `broken_down` has no further effect.
+- [x] T29. Alerts module: `POST /api/iot/delays` — updates `trips.predicted_arrival_at`; at-risk bookings computed on read against `bookings.latest_arrival_at`, no case/clock joined.
+- [x] T30. Emergency cases: `GET /api/emergency-cases` — cases with their alerts/no-signal/faults, sorted by least time left before spoilage. `listEmergencyCases` (alerts.repository.ts) runs three parallel queries (cases+truck name, zone alerts+spoilage limit, no-signal warnings, broken-down trips by truckId) and assembles/sorts in JS, matching `listBookings`' convention. `spoilageDeadlineAt` is computed on read from each open alert's `openedAt` + its zone's class's `spoilageLimitMinutes` (null if the class has none); a case's `soonestSpoilageDeadlineAt` is the minimum over only its open alerts. Sort: open cases first by soonest deadline (no-clock cases last among them), then closed cases most-recently-closed first.
+- [x] T31. Dispatcher actions: `POST /api/emergency-cases/:id/resolve-breakdown` and `POST /api/emergency-cases/:id/close`, with their preconditions and audit entries. Found mid-build that closing's BR-49 precondition ("every zone alert has recovered") had nothing to check against — `ingestReading` never recorded a cooling failure's later in-range readings (BR-42 deliberately leaves its status alone) — so added `zone_alerts.recovered_at` ([decision 009](decisions/009-cooling-failure-recovery-tracking.md)), set/cleared by every reading once a zone is in `cooling_failure`. Resolve clears every `broken_down` trip on the case's truck at once (BR-48) and records `resolvedBy`/`resolveReason`. Close rejects if any open `warning` row exists or any open `cooling_failure` row has `recovered_at` still null, or the truck has a `broken_down` trip (BR-49); on success it clears each cooling-failure alert, reverts its zone to `ok` (decision 007), and records `closedBy`/`closeReason`. Both actions validate `dispatcherName` against the seeded `dispatchers` table (BR-37) and write to `auditEntries.actor`.
+- [x] T32. Console: Emergency Cases view — case list, alert/fault detail, resolve/close controls, at-risk bookings. New `/emergency-cases` page/nav entry ("Cases"): `EmergencyCasesCard` lists each case's truck, status, zone alerts (with a distinct "recovered — awaiting dispatcher" badge for an open cooling failure whose `recoveredAt` is set, decision 009), no-signal warnings, broken-down trip, soonest spoilage deadline, and closed-case history; "Resolve breakdown" (shown only when a trip is broken down) and "Close case" open a Sheet form (dispatcher picked from the new `GET /api/dispatchers`, BR-37, + a written reason) and surface the server's rejection message on a 409/400. At-risk bookings from a delay event are shown where they're computed — the IoT simulator's own result area (T33) — since nothing persists a delay-warning record (BR-20, BR-45).
+- [x] T33. IoT simulator in the client: readings (in/out of range), breakdown, delay, and a retry with a repeated message ID. One `IotSimulator` card with three sections (reading/breakdown/delay), each with its own send + "retry last (same message id)" controls and a raw result readout; the delay section also lists `atRiskBookingIds` from the response. Built in parallel with T32 by two subagents against a shared, pre-built client API layer (`features/alerts/api/alerts.{keys,queries,mutations}.ts`, `hooks/use-live-case-events.ts`) to avoid file conflicts; verified independently (typecheck/lint) then wired together and re-verified as a whole (build, typecheck, lint, full `pnpm test`).
+- [x] T34. Check the spec's acceptance criteria end-to-end; update docs and `git-log.md`. All 15 criteria in [004-alerts-triage.md](specs/004-alerts-triage.md#acceptance-criteria) checked off against the actual test files that cover them; two gaps found and closed while checking — the close/resolve tests didn't assert the audit entry BR-38/BR-47 require, so that assertion was added to both. Full `pnpm test` (107/107), `pnpm typecheck`, and `pnpm lint` pass for the whole workspace; the client also builds (`pnpm --filter @cargo/client build`). As in phases 2–3, the console's own rendering is verified by code review, the typechecked build, and the API/SSE-level tests, not in an actual browser — no browser tool was available in this session.
 
 ## Done (phase 3)
 
@@ -41,6 +60,8 @@ Two follow-up fixes after T12, not tied to a task number: the status `Select`'s 
 
 ## Done
 
+- [x] Owner approves the phase 4 spec.
+- [x] Draft the phase 4 spec (alerts and triage); owner answered Q-42, Q-43, Q-46, Q-54 to Q-61 along the way.
 - [x] Owner reviews phase 3.
 - [x] Owner reviews phase 2.
 - [x] Draft the phase 3 spec (booking, allocation, idempotency).

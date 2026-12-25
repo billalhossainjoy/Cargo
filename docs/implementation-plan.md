@@ -45,7 +45,6 @@ Phases 6 and 7 both follow phase 5 and do not depend on each other.
 - Warning, cooling failure, no-signal, and delay detection; one case per truck.
 - IoT simulator in the client: readings, breakdowns, cooling failures, retries.
 - **Done when:** a simulated failure shows the affected cargo live, and a repeated message has no second effect.
-- **Open:** Q-42, Q-43, Q-46.
 
 ### Phase 5: Rescue planner, fixed rules only (R-4, BR-23 to BR-32)
 - Position estimate, candidate filtering, splitting, ranking, critical and partial cases.

@@ -1,7 +1,32 @@
-import type { HubsResponse, TripsResponse, TrucksResponse } from "@cargo/shared";
-import type { Db } from "../../lib/db";
+import type {
+  DispatchersResponse,
+  HubsResponse,
+  TripsResponse,
+  TrucksResponse,
+} from "@cargo/shared";
+import { eq } from "drizzle-orm";
+import type { Db, DbLike } from "../../lib/db";
 import { tripZoneCapacity } from "../booking/booking.schema";
-import { hubDriveTimes, hubs, temperatureClasses, trips, trucks, zones } from "./trucks.schema";
+import {
+  dispatchers,
+  hubDriveTimes,
+  hubs,
+  temperatureClasses,
+  trips,
+  trucks,
+  zones,
+} from "./trucks.schema";
+
+/** BR-37: a dispatcher action's name must be one of the seeded list. */
+export async function findDispatcherByName(tx: DbLike, name: string) {
+  const [row] = await tx.select().from(dispatchers).where(eq(dispatchers.name, name));
+  return row;
+}
+
+/** BR-37: the seeded list a dispatcher action's console form picks a name from. */
+export async function listDispatchers(db: Db): Promise<DispatchersResponse> {
+  return db.select().from(dispatchers);
+}
 
 export async function listHubs(db: Db): Promise<HubsResponse> {
   const [hubRows, driveTimeRows] = await Promise.all([

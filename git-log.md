@@ -123,6 +123,22 @@ The console showed a blank page after T20/T21 added `apps/client/src/routes/book
 
 Owner reviewed and closed out phase 3 (T13–T23); `docs/tasks.md` now points at drafting the phase 4 spec (alerts and triage).
 
+## 2026-12-26 — feat: build phase 4 (alerts and triage)
+
+Drafted and approved [docs/specs/004-alerts-triage.md](docs/specs/004-alerts-triage.md) (alerts and triage). Its open questions (Q-42, Q-43, Q-46, Q-54 to Q-63) are answered in requirements.md as BR-41 to BR-50. `docs/tasks.md` broke phase 4 into T24–T34.
+
+Built T24–T29: the alerts module (`apps/api/src/modules/alerts/`). `iot_messages` records every ingested reading/breakdown/delay by a unique `messageId` (BR-17, BR-50) before any other effect — a repeat with the same content is a silent no-op, a repeat with different content a 409, race-safe via `onConflictDoNothing`. `POST /api/iot/readings` runs a per-zone warning/cooling-failure state machine (open on the first bad reading, auto-clear a plain warning, escalate in place after 2 minutes continuously out of range with the clock still anchored to the first bad reading, BR-18/BR-21). `POST /api/iot/breakdowns` and `POST /api/iot/delays` round out ingestion (BR-41, BR-20). A 5-second in-process sweep ([decision 008](docs/decisions/008-no-signal-detection.md)) raises a no-signal warning after 60 seconds of zone silence, since nothing ever arrives on its own to trigger that check.
+
+Found mid-build that the draft spec's `zone_alerts.type` plus a standalone `truck_faults` table never reused phase 2's existing `zones.status`/`trips.status` fields, even though decision 006 built their write path explicitly for this. Stopped, asked the owner, and recorded [decision 007](docs/decisions/007-alerts-reuse-status-fields.md): phase 4 drives those existing fields directly instead of a parallel `truck_faults` table, amending the spec.
+
+Built T30: `GET /api/emergency-cases` — every case with its zone alerts, no-signal warnings, and broken-down trip, sorted open-first by least time left before spoilage (no-clock cases last), then closed cases most-recently-closed first (BR-22).
+
+Built T31: `POST /api/emergency-cases/:id/resolve-breakdown` and `.../close` (BR-47 to BR-49), each requiring a dispatcher name (checked against the seeded `dispatchers` table, BR-37) and a written reason. Found mid-build that closing's precondition — "every zone alert has recovered" — had nothing to check: once a zone escalates to `cooling_failure`, `ingestReading` deliberately never records a later reading's in-range/out-of-range state (that's the point of BR-42, a cooling failure doesn't clear itself). Stopped, asked the owner, and recorded [decision 009](docs/decisions/009-cooling-failure-recovery-tracking.md): added `zone_alerts.recoveredAt`, set on an in-range reading and cleared on an out-of-range one, checked by the close action.
+
+Built T32–T33: the client's `/emergency-cases` ("Cases" in the nav) page — a case list with resolve/close actions (each a Sheet form posting the server's rejection message straight through on failure) and an IoT simulator (temperature readings, breakdowns, delay events, each with a same-message-ID retry to demonstrate R-3's dedup; a delay event's at-risk bookings are shown only here, since nothing persists a "delay warning" record). Added a small `GET /api/dispatchers` endpoint along the way, needed for the dispatcher-name picker (BR-37) but missing from the approved spec's endpoint table — a trivial read of already-seeded data, not a new business rule. Built the two pages in parallel by two subagents against a shared, hand-written client API layer, to go faster without them touching the same files; wired the result together and re-verified as a whole afterward.
+
+T34: checked all 15 of the spec's acceptance criteria against the actual test files that cover them; found two gaps while checking — the close/resolve tests asserted the state change but not the audit entry BR-38/BR-47 require — and added that assertion to both. `pnpm test` (107/107), `pnpm typecheck`, and `pnpm lint` pass for the whole workspace; `pnpm --filter @cargo/client build` succeeds. The console's own rendering is verified by code review, the typechecked build, and the API/SSE-level tests, not in an actual browser — no browser tool was available in this session, the same gap phases 2 and 3 noted.
+
 <!-- session-logs:start -->
 # AI coding session logs
 

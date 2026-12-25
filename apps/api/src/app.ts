@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { errorHandler } from "./errors/error-handler";
 import type { Db } from "./lib/db";
+import { alertsRoutes } from "./modules/alerts";
 import { bookingRoutes } from "./modules/booking";
 import { eventsRoutes } from "./modules/events";
 import { healthRoutes } from "./modules/health";
@@ -13,7 +14,8 @@ export function createApp(db: Db) {
     .route("/health", healthRoutes(db))
     .route("/events", eventsRoutes(db))
     .route("/", trucksRoutes(db))
-    .route("/", bookingRoutes(db));
+    .route("/", bookingRoutes(db))
+    .route("/", alertsRoutes(db));
 }
 
 export type AppType = ReturnType<typeof createApp>;

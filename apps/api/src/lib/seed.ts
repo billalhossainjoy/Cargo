@@ -66,12 +66,13 @@ async function seed(tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) {
     return;
   }
 
-  // BR-2: classes stored as data, with the ranges the owner specified.
+  // BR-2, BR-21: classes stored as data, with the ranges and spoilage
+  // limits the owner specified.
   const classRows = await tx
     .insert(temperatureClasses)
     .values([
-      { name: "frozen", setPoint: -20, maxTemp: -18 },
-      { name: "chilled", minTemp: 2, maxTemp: 8 },
+      { name: "frozen", setPoint: -20, maxTemp: -18, spoilageLimitMinutes: 120 },
+      { name: "chilled", minTemp: 2, maxTemp: 8, spoilageLimitMinutes: 60 },
     ])
     .returning();
   const frozenId = classRows.find((row) => row.name === "frozen")?.id;

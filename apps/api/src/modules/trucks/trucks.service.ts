@@ -70,18 +70,22 @@ async function moveLinkedBookings(tx: DbLike, tripId: string, tripStatus: TripSt
 /**
  * Sets a trip's status directly — the minimal manual action decision 006
  * describes, with no transition rules of its own. Returns null if the trip
- * does not exist.
+ * does not exist. Exported as the `Tx` variant too, for a caller (the
+ * alerts module, decision 007) that must do this inside its own
+ * transaction rather than open a new one.
  */
+export async function setTripStatusTx(tx: DbLike, tripId: string, status: TripStatus) {
+  const [trip] = await tx.update(trips).set({ status }).where(eq(trips.id, tripId)).returning();
+  if (!trip) {
+    return null;
+  }
+  await publishEvent(tx, { entityType: "trip", entityId: tripId, payload: { status } });
+  await moveLinkedBookings(tx, tripId, status);
+  return trip;
+}
+
 export async function setTripStatus(db: Db, tripId: string, status: TripStatus) {
-  return db.transaction(async (tx) => {
-    const [trip] = await tx.update(trips).set({ status }).where(eq(trips.id, tripId)).returning();
-    if (!trip) {
-      return null;
-    }
-    await publishEvent(tx, { entityType: "trip", entityId: tripId, payload: { status } });
-    await moveLinkedBookings(tx, tripId, status);
-    return trip;
-  });
+  return db.transaction((tx) => setTripStatusTx(tx, tripId, status));
 }
 
 /** Sets a zone's status directly, the same way as setTripStatus. */

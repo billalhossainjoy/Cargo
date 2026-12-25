@@ -1,6 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { hubsResponseSchema, tripsResponseSchema, trucksResponseSchema } from "@cargo/shared";
+import {
+  dispatchersResponseSchema,
+  hubsResponseSchema,
+  tripsResponseSchema,
+  trucksResponseSchema,
+} from "@cargo/shared";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
@@ -34,6 +39,16 @@ describe("GET /api/hubs", () => {
     const body = hubsResponseSchema.parse(await response.json());
     expect(body.hubs).toHaveLength(4);
     expect(body.driveTimes).toHaveLength(12);
+  });
+});
+
+describe("GET /api/dispatchers", () => {
+  it("returns the seeded dispatcher names (BR-37)", async () => {
+    const response = await createApp(db).request("/api/dispatchers");
+    expect(response.status).toBe(200);
+    const body = dispatchersResponseSchema.parse(await response.json());
+    expect(body.length).toBeGreaterThan(0);
+    expect(body.every((dispatcher) => dispatcher.name.length > 0)).toBe(true);
   });
 });
 

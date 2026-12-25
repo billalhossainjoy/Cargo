@@ -94,6 +94,16 @@ Trucks, Booking, Allocation, Emergency, Rescue Planner, Idempotency, Dispatcher,
 - **BR-20** A delay event carries a new arrival time. If a booking's latest arrival will be missed, dispatchers are warned. No automatic rescue.
 - **BR-21** Spoilage limit, counted from the first bad reading: chilled 60 minutes, frozen 120 minutes. Configurable. These are demo values, not product safety guidance.
 - **BR-22** There is one open emergency case per truck. New alerts join it. Cases are sorted by least time left before spoilage.
+- **BR-41** A breakdown event on its own, with temperature still in range, starts no spoilage clock. Only BR-20's delay warning applies, unless a zone also fails to cool (BR-18).
+- **BR-42** A plain out-of-range warning (BR-18's first bad reading, before the 2-minute cooling failure threshold) clears itself automatically once the next reading is back in range. A declared cooling failure stays open until a dispatcher closes it, even if cooling later recovers.
+- **BR-43** Each zone has its own spoilage clock, started by that zone's own first bad reading (BR-21). A breakdown event does not start or affect any zone's clock by itself.
+- **BR-44** A breakdown event (BR-41) joins the truck's one open emergency case (BR-22) like any other alert; it is visible to dispatchers there even though it starts no spoilage clock on its own.
+- **BR-45** A delay event (BR-20) does not join the truck's emergency case. It is a separate warning shown against the affected booking/trip, never part of the per-truck case.
+- **BR-46** A "no signal" warning (BR-19) clears itself automatically once the device resumes reporting, the same as a plain out-of-range warning (BR-42).
+- **BR-47** A dispatcher closes a recovered cooling-failure case (BR-42) through a dedicated action: picking a name from the seeded list (BR-37), with a written reason, and closing the case. The closure is written to the audit trail (BR-38).
+- **BR-48** A breakdown fault (BR-41, BR-44) is resolved by its own dispatcher action, separate from closing the case: picking a name from the seeded list (BR-37) with a written reason. Resolving clears every open breakdown fault on the case at once — a truck is simply broken down or not.
+- **BR-49** A case (BR-47) can be closed only once every zone alert in it has recovered (back in range) and every breakdown fault in it has been resolved (BR-48). In phase 4 there is no rescue operation yet, so that is the only check; a later phase that adds rescue operations (phase 5, 7) must also require none active before a case can close.
+- **BR-50** A delay event (BR-20) carries a unique message ID and gets the same no-second-effect handling as a reading or breakdown event (BR-17, R-3), even though BR-17 only states this for those two.
 
 ### Rescue
 
