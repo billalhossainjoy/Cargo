@@ -79,6 +79,12 @@ Fixed the status `Select` dropdowns (zone status in `TrucksCard`, trip status in
 
 Verified with `pnpm lint`, `pnpm typecheck`, and `apps/api`'s test suite (32 passing); no test exists for this since it's pure positioning CSS/behavior, not asserted data. As before, the actual open dropdown was not seen in a real browser — the owner reported the problem by description, not a screenshot, and no browser tool was available in this session to confirm the fix visually.
 
+## 2026-12-26 — fix: status select dropdown had no background color
+
+Fixed the status `Select` dropdown (and its options) having no real background when open. Cause: `select.tsx`'s `SelectContent`/`SelectItem` use `bg-popover` and `text-popover-foreground`, but `apps/client/src/styles/globals.css` never defined a `--popover`/`--popover-foreground` color or mapped them in `@theme inline` — so those Tailwind utilities had no token to resolve to and were dropped entirely, leaving the open dropdown transparent over whatever was behind it. Added `--popover`/`--popover-foreground` (same white/near-black pair as `--card`, the existing neutral theme) and their `--color-popover`/`--color-popover-foreground` theme mappings; confirmed the built CSS now actually defines `popover: oklch(100% 0 0)`. No dark-mode variant was added, since the app has no dark-mode toggle wired up yet — only the sidebar's own colors currently branch on `.dark`.
+
+Verified with `pnpm lint`, `pnpm typecheck`, a client build (confirmed the `popover` CSS variable is emitted), and `apps/api`'s test suite (32 passing). As before, not seen in an actual browser — no browser tool was available in this session.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
