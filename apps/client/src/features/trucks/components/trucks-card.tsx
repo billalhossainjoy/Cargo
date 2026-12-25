@@ -1,5 +1,6 @@
 import type { ZoneStatus } from "@cargo/shared";
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { useSetZoneStatus } from "../api/trucks.mutations";
 import { hubsQuery, trucksQuery } from "../api/trucks.queries";
+import { zoneStatusVariant } from "../lib/status-variant";
 
 const ZONE_STATUSES: ZoneStatus[] = ["ok", "failed"];
 
@@ -49,25 +51,36 @@ export function TrucksCard() {
                 <TableRow key={truck.id}>
                   <TableCell>{truck.name}</TableCell>
                   <TableCell>
-                    {truck.standbyHubId
-                      ? (hubsData?.hubs.find((hub) => hub.id === truck.standbyHubId)?.name ??
-                        truck.standbyHubId)
-                      : "—"}
+                    {truck.standbyHubId ? (
+                      <Badge variant="outline">
+                        {hubsData?.hubs.find((hub) => hub.id === truck.standbyHubId)?.name ??
+                          truck.standbyHubId}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
                       {truck.zones.map((zone) => (
-                        <div key={zone.id} className="flex items-center gap-1">
+                        <div key={zone.id} className="flex items-center gap-1.5">
                           <Badge variant="secondary">
                             {zone.className}: {zone.slotCount} slots
                           </Badge>
+                          <Badge variant={zoneStatusVariant(zone.status)}>{zone.status}</Badge>
                           <Select
                             value={zone.status}
                             onValueChange={(status) =>
                               setZoneStatus.mutate({ id: zone.id, status: status as ZoneStatus })
                             }
                           >
-                            <SelectTrigger size="sm" className="w-24">
+                            <SelectTrigger
+                              size="sm"
+                              className={cn(
+                                "w-24",
+                                zone.status === "failed" && "border-destructive/50",
+                              )}
+                            >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

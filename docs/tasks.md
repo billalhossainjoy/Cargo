@@ -13,6 +13,7 @@ Phase 2, from the [approved spec](specs/002-trucks-hubs-audit.md), one task at a
 - [x] T7. Trucks module write routes: `PATCH /api/trips/:id/status`, `PATCH /api/zones/:id/status` — set status directly, publish an event (decision 006); no audit row.
 - [x] T8. Console: page listing hubs, trucks with zones/free slots, and trips; subscribes to `/api/events` for live updates; a manual control calling T7's routes.
 - [x] T9. Check the spec's acceptance criteria end-to-end; update docs. Two criteria (console lists seeded data; console updates live without a refresh) are verified only down to the API/SSE layer, not in an actual browser — see the spec's acceptance criteria for detail.
+- [x] T10. Restyle the T8 console into a dashboard layout with shadcn/ui: same hubs/trucks/trips data and live updates, no new data or endpoints — a visual/layout change only (e.g. summary stat cards, a clearer grid), not a new spec.
 
 ## Next
 

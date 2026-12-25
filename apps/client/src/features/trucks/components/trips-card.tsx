@@ -1,5 +1,6 @@
 import type { TripStatus } from "@cargo/shared";
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { useSetTripStatus } from "../api/trucks.mutations";
 import { tripsQuery } from "../api/trucks.queries";
+import { tripStatusVariant } from "../lib/status-variant";
 
 const TRIP_STATUSES: TripStatus[] = ["scheduled", "in_transit", "completed", "broken_down"];
 
@@ -56,23 +58,32 @@ export function TripsCard() {
                   <TableCell>{trip.departsAt.toLocaleString()}</TableCell>
                   <TableCell>{trip.arrivesAt.toLocaleString()}</TableCell>
                   <TableCell>
-                    <Select
-                      value={trip.status}
-                      onValueChange={(status) =>
-                        setTripStatus.mutate({ id: trip.id, status: status as TripStatus })
-                      }
-                    >
-                      <SelectTrigger size="sm" className="w-36">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {TRIP_STATUSES.map((status) => (
-                          <SelectItem key={status} value={status}>
-                            {status}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant={tripStatusVariant(trip.status)}>{trip.status}</Badge>
+                      <Select
+                        value={trip.status}
+                        onValueChange={(status) =>
+                          setTripStatus.mutate({ id: trip.id, status: status as TripStatus })
+                        }
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          className={cn(
+                            "w-36",
+                            trip.status === "broken_down" && "border-destructive/50",
+                          )}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {TRIP_STATUSES.map((status) => (
+                            <SelectItem key={status} value={status}>
+                              {status}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">

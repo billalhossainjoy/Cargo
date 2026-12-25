@@ -49,6 +49,12 @@ Verified with `pnpm typecheck`, `pnpm lint`, and `apps/api`'s test suite (32 pas
 
 Checked [docs/specs/002-trucks-hubs-audit.md](docs/specs/002-trucks-hubs-audit.md)'s five acceptance criteria against what was actually run. Marked done: the seed is idempotent (`seed.test.ts`), SSE reconnect replays missed events in order (`events-sse.test.ts`), and `pnpm lint`/`pnpm typecheck` pass for the whole workspace. Left two open, with a note in the spec: the console listing seeded data on open, and the console updating live without a refresh, are verified only down to the API and SSE layer (routes, events, and a live curl PATCH against the running stack) — not by actually opening the console in a browser, since no browser or screenshot tool was available in this session. Marked T9 done in tasks.md with the same caveat.
 
+## 2026-12-26 — feat: restyle the console as a dashboard (T10)
+
+Built T10: restyled the T8 console into a dashboard layout, same data and live updates, no new endpoints. Added `DashboardStats` — four summary cards (hubs, trucks with standby count, trips with in-transit count, zones failed) computed from the already-cached queries, with lucide icons. Laid the existing cards out in a grid (`TrucksCard` and `HubsCard` side by side, `TripsCard` full width below) instead of a single stacked column. Added `lib/status-variant.ts` mapping trip and zone status to a Badge variant (destructive for broken-down/failed, default for in-transit, secondary otherwise), used for a status Badge next to each status `Select` and to tint the Select's border when a zone or trip is in a bad state.
+
+Verified with `pnpm lint`, `pnpm typecheck`, `apps/api`'s test suite (32 passing), a client production build, and a `docker compose up --build` smoke test (container logs, curled `/api/hubs`, client dev server responding). As with T8, the actual rendered dashboard was not opened in a browser — no browser tool was available in this session. Marked T10 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
