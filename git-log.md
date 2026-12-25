@@ -5,6 +5,10 @@ Drafted and approved [docs/specs/002-trucks-hubs-audit.md](docs/specs/002-trucks
 
 Built T1: the audit module (`apps/api/src/modules/audit/`) — an `audit_entries` table with a `audit_category` enum matching BR-38's categories, a migration whose trigger makes update and delete fail in the database itself (decision 002's append-only rule), and a `recordAuditEntry` writer for later phases to call inside their own transaction. Nothing calls it yet. Added `apps/api/tests/integration/audit.test.ts`, covering a successful insert and the database rejecting an update and a delete.
 
+## 2026-12-25 — feat: add the events module (T2)
+
+Built T2: the events module (`apps/api/src/modules/events/`) — an `events` table (uuid id, an identity `sequence` column for ordering/replay, timestamp, entity type/id, jsonb payload) and a `publishEvent` writer that inserts a row and calls `pg_notify`, for later phases to call inside their own transaction (decision 003). PostgreSQL defers NOTIFY delivery until commit, so a rolled-back transaction never notifies anyone. Nothing calls it yet. Added `apps/api/tests/integration/events.test.ts`, covering an increasing sequence across two events and a real LISTEN/NOTIFY round trip. Marked T2 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
