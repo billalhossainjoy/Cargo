@@ -1,4 +1,4 @@
-import type { CaseRescuePlan } from "@cargo/shared";
+import type { CaseRescuePlan, RescuePlanExplanation } from "@cargo/shared";
 
 type Variant = "default" | "destructive" | "secondary" | "outline";
 
@@ -18,4 +18,16 @@ export function rescueCoverageLabel(entry: CaseRescuePlan): string {
   if (entry.critical && !entry.plan) return "critical — no plan";
   if (entry.critical) return "critical — partial plan";
   return "full plan";
+}
+
+/**
+ * explanation null (no sweep attempt yet) reads the same as "pending" (spec
+ * 006, caseRescuePlanSchema doc comment) — both are "still generating".
+ */
+export function rescueExplanationStatusLabel(
+  explanation: RescuePlanExplanation | null,
+): string | null {
+  if (explanation === null || explanation.status === "pending") return "Generating explanation…";
+  if (explanation.status === "unavailable") return "Explanation unavailable.";
+  return null;
 }

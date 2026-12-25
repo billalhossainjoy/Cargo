@@ -5,6 +5,8 @@ import { emergencyCases, zoneAlerts } from "../alerts/alerts.schema";
 import { bookingAllocations, bookings, tripZoneCapacity } from "../booking/booking.schema";
 import { hubDriveTimes, temperatureClasses, trips, trucks, zones } from "../trucks/trucks.schema";
 import { rescuePlanLegs, rescuePlans } from "./rescue.schema";
+import { computeResultFingerprint } from "./rescue-explanation.engine";
+import { rescuePlanExplanations } from "./rescue-explanation.schema";
 
 /**
  * A zone alert's rescue-relevant context: its own clock (`openedAt`,
@@ -328,10 +330,57 @@ export async function findCaseRescuePlans(db: Db, caseId: string): Promise<Rescu
   }
   const planByZoneAlert = new Map(plans.map((plan) => [plan.zoneAlertId, plan]));
 
+  // BR-57 to BR-59: each zone alert's current explanation (if any attempt
+  // has run for it yet), merged in below the same way as its plan.
+  const explanations = await db
+    .select()
+    .from(rescuePlanExplanations)
+    .where(
+      and(
+        inArray(rescuePlanExplanations.zoneAlertId, alertIds),
+        eq(rescuePlanExplanations.status, "current"),
+      ),
+    );
+  const explanationByZoneAlert = new Map(
+    explanations.map((explanation) => [explanation.zoneAlertId, explanation]),
+  );
+
   return alerts.map((alert) => {
     const plan = planByZoneAlert.get(alert.id);
+    const explanationRow = explanationByZoneAlert.get(alert.id);
+    // Text written for an earlier result is never shown under the current plan.
+    const matchesPlan =
+      explanationRow?.resultFingerprint ===
+      computeResultFingerprint(
+        plan
+          ? {
+              outcome: plan.fullyCovered ? "full" : "partial",
+              fullyCovered: plan.fullyCovered,
+              truckCount: plan.truckCount,
+              late: plan.late,
+              legs: legsByPlan.get(plan.id) ?? [],
+            }
+          : { outcome: "none", fullyCovered: null, truckCount: null, late: null, legs: [] },
+      );
+    const explanation =
+      explanationRow && matchesPlan
+        ? {
+            outcome: explanationRow.outcome,
+            status: explanationRow.textStatus,
+            summary: explanationRow.summary,
+            reason: explanationRow.reason,
+            generatedAt: explanationRow.generatedAt,
+          }
+        : null;
+
     if (!plan) {
-      return { zoneAlertId: alert.id, zoneId: alert.zoneId, critical: true, plan: null };
+      return {
+        zoneAlertId: alert.id,
+        zoneId: alert.zoneId,
+        critical: true,
+        plan: null,
+        explanation,
+      };
     }
     return {
       zoneAlertId: alert.id,
@@ -357,6 +406,7 @@ export async function findCaseRescuePlans(db: Db, caseId: string): Promise<Rescu
           late: leg.late,
         })),
       },
+      explanation,
     };
   });
 }

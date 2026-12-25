@@ -4,7 +4,7 @@ import { loadEnv } from "./config/env";
 import { createDb } from "./lib/db";
 import { logger } from "./lib/logger";
 import { sweepNoSignalWarnings } from "./modules/alerts";
-import { sweepRescuePlans } from "./modules/rescue";
+import { sweepExplanations, sweepRescuePlans } from "./modules/rescue";
 import { RESCUE_SWEEP_INTERVAL_MS } from "./modules/rescue/rescue.config";
 
 const env = loadEnv();
@@ -20,8 +20,12 @@ setInterval(() => {
 
 // BR-51, BR-55, decision 010: the same sweep both generates a critical
 // zone's first plan and recomputes a still-partial one as trucks change.
+// Explanations follow the plans and never hold up a later plan tick (BR-40).
+const aiConfig = { baseUrl: env.OLLAMA_BASE_URL, model: env.OLLAMA_MODEL };
 setInterval(() => {
-  sweepRescuePlans(db).catch((error) => logger.error("Rescue-plan sweep failed", error));
+  sweepRescuePlans(db)
+    .then((attempted) => sweepExplanations(db, attempted, aiConfig))
+    .catch((error) => logger.error("Rescue-plan or explanation sweep failed", error));
 }, RESCUE_SWEEP_INTERVAL_MS);
 
 serve({ fetch: app.fetch, port: env.API_PORT }, ({ port }) => {

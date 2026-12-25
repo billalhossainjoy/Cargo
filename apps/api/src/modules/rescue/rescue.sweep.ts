@@ -9,10 +9,14 @@ import { generateRescuePlan } from "./rescue.service";
  * decision 010). Called on a timer in `index.ts`, same as
  * `sweepNoSignalWarnings` (decision 008); tests call it directly instead of
  * waiting on that timer.
+ *
+ * Returns the zone alerts it attempted, for `sweepExplanations`. Explanations
+ * are never awaited here (BR-40).
  */
-export async function sweepRescuePlans(db: Db): Promise<void> {
+export async function sweepRescuePlans(db: Db): Promise<string[]> {
   const zoneAlertIds = await findZoneAlertsNeedingRescuePlan(db);
   for (const zoneAlertId of zoneAlertIds) {
     await generateRescuePlan(db, zoneAlertId);
   }
+  return zoneAlertIds;
 }

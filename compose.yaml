@@ -8,7 +8,44 @@ x-app: &app
 x-database-env: &database-env
   DATABASE_URL: postgres://cargo:cargo@postgres:5432/cargo
 
+x-ai-env: &ai-env
+  OLLAMA_BASE_URL: http://ollama:11434
+  OLLAMA_MODEL: llama3.2:1b
+
 services:
+  # R-12, BR-39: local AI, no paid key. decisions/011 picked llama3.2:1b by
+  # a speed test; no GPU passthrough is configured on this machine (no
+  # nvidia-container-toolkit), so this runs CPU-only (implementation-plan.md's
+  # GPU risk).
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Pulls the model into ollama-data if it is not there yet (needs internet
+  # then). Exits non-zero when the pull fails, so the failure is visible.
+  ollama-pull:
+    image: curlimages/curl
+    environment: *ai-env
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        body="{\"model\":\"$$OLLAMA_MODEL\"}"
+        curl -sf -o /dev/null "$$OLLAMA_BASE_URL/api/show" -d "$$body" && exit 0
+        out=$$(curl -sSf "$$OLLAMA_BASE_URL/api/pull" -d "$$body") || exit 1
+        echo "$$out" | tail -n 1
+        echo "$$out" | grep -q '"status":"success"'
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   postgres:
     image: postgres:18
     environment:
@@ -44,7 +81,8 @@ services:
     <<: *app
     working_dir: /app/apps/api
     command: pnpm dev
-    environment: *database-env
+    environment:
+      <<: [*database-env, *ai-env]
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     volumes:
@@ -71,3 +109,4 @@ services:
 
 volumes:
   postgres-data:
+  ollama-data:

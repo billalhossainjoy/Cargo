@@ -1,0 +1,1806 @@
+{
+  "id": "9f9f6be1-6d99-469c-8c63-c3f845bd9b8a",
+  "prevId": "3b2e670d-f223-4900-810c-829e02bbcc24",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.emergency_cases": {
+      "name": "emergency_cases",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "truckId": {
+          "name": "truckId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "emergency_case_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "openedAt": {
+          "name": "openedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "closedAt": {
+          "name": "closedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closedBy": {
+          "name": "closedBy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closeReason": {
+          "name": "closeReason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "emergency_cases_one_open_per_truck": {
+          "name": "emergency_cases_one_open_per_truck",
+          "columns": [
+            {
+              "expression": "truckId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"emergency_cases\".\"status\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "emergency_cases_truckId_trucks_id_fk": {
+          "name": "emergency_cases_truckId_trucks_id_fk",
+          "tableFrom": "emergency_cases",
+          "tableTo": "trucks",
+          "columnsFrom": [
+            "truckId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.iot_messages": {
+      "name": "iot_messages",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "messageId": {
+          "name": "messageId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "messageType": {
+          "name": "messageType",
+          "type": "iot_message_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zoneId": {
+          "name": "zoneId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "truckId": {
+          "name": "truckId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tripId": {
+          "name": "tripId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payloadHash": {
+          "name": "payloadHash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "processedAt": {
+          "name": "processedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "iot_messages_zoneId_zones_id_fk": {
+          "name": "iot_messages_zoneId_zones_id_fk",
+          "tableFrom": "iot_messages",
+          "tableTo": "zones",
+          "columnsFrom": [
+            "zoneId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "iot_messages_truckId_trucks_id_fk": {
+          "name": "iot_messages_truckId_trucks_id_fk",
+          "tableFrom": "iot_messages",
+          "tableTo": "trucks",
+          "columnsFrom": [
+            "truckId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "iot_messages_tripId_trips_id_fk": {
+          "name": "iot_messages_tripId_trips_id_fk",
+          "tableFrom": "iot_messages",
+          "tableTo": "trips",
+          "columnsFrom": [
+            "tripId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "iot_messages_messageId_unique": {
+          "name": "iot_messages_messageId_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "messageId"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "iot_messages_target_matches_type": {
+          "name": "iot_messages_target_matches_type",
+          "value": "\n        (\"iot_messages\".\"messageType\" = 'reading' and \"iot_messages\".\"zoneId\" is not null and \"iot_messages\".\"truckId\" is null and \"iot_messages\".\"tripId\" is null)\n        or (\"iot_messages\".\"messageType\" = 'breakdown' and \"iot_messages\".\"truckId\" is not null and \"iot_messages\".\"zoneId\" is null and \"iot_messages\".\"tripId\" is null)\n        or (\"iot_messages\".\"messageType\" = 'delay' and \"iot_messages\".\"tripId\" is not null and \"iot_messages\".\"zoneId\" is null and \"iot_messages\".\"truckId\" is null)\n      "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.zone_alerts": {
+      "name": "zone_alerts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "caseId": {
+          "name": "caseId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zoneId": {
+          "name": "zoneId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "zone_alert_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'warning'"
+        },
+        "status": {
+          "name": "status",
+          "type": "zone_alert_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "openedAt": {
+          "name": "openedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "clearedAt": {
+          "name": "clearedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recoveredAt": {
+          "name": "recoveredAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "zone_alerts_one_open_per_zone": {
+          "name": "zone_alerts_one_open_per_zone",
+          "columns": [
+            {
+              "expression": "zoneId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"zone_alerts\".\"status\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zone_alerts_caseId_emergency_cases_id_fk": {
+          "name": "zone_alerts_caseId_emergency_cases_id_fk",
+          "tableFrom": "zone_alerts",
+          "tableTo": "emergency_cases",
+          "columnsFrom": [
+            "caseId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "zone_alerts_zoneId_zones_id_fk": {
+          "name": "zone_alerts_zoneId_zones_id_fk",
+          "tableFrom": "zone_alerts",
+          "tableTo": "zones",
+          "columnsFrom": [
+            "zoneId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.zone_no_signal_warnings": {
+      "name": "zone_no_signal_warnings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "caseId": {
+          "name": "caseId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zoneId": {
+          "name": "zoneId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "openedAt": {
+          "name": "openedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "clearedAt": {
+          "name": "clearedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "zone_no_signal_warnings_one_open_per_zone": {
+          "name": "zone_no_signal_warnings_one_open_per_zone",
+          "columns": [
+            {
+              "expression": "zoneId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"zone_no_signal_warnings\".\"clearedAt\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zone_no_signal_warnings_caseId_emergency_cases_id_fk": {
+          "name": "zone_no_signal_warnings_caseId_emergency_cases_id_fk",
+          "tableFrom": "zone_no_signal_warnings",
+          "tableTo": "emergency_cases",
+          "columnsFrom": [
+            "caseId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "zone_no_signal_warnings_zoneId_zones_id_fk": {
+          "name": "zone_no_signal_warnings_zoneId_zones_id_fk",
+          "tableFrom": "zone_no_signal_warnings",
+          "tableTo": "zones",
+          "columnsFrom": [
+            "zoneId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.audit_entries": {
+      "name": "audit_entries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "occurredAt": {
+          "name": "occurredAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "category": {
+          "name": "category",
+          "type": "audit_category",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entityType": {
+          "name": "entityType",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entityId": {
+          "name": "entityId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor": {
+          "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.booking_allocations": {
+      "name": "booking_allocations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "bookingId": {
+          "name": "bookingId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tripId": {
+          "name": "tripId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zoneId": {
+          "name": "zoneId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "palletCount": {
+          "name": "palletCount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "booking_allocations_bookingId_bookings_id_fk": {
+          "name": "booking_allocations_bookingId_bookings_id_fk",
+          "tableFrom": "booking_allocations",
+          "tableTo": "bookings",
+          "columnsFrom": [
+            "bookingId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "booking_allocations_tripId_trips_id_fk": {
+          "name": "booking_allocations_tripId_trips_id_fk",
+          "tableFrom": "booking_allocations",
+          "tableTo": "trips",
+          "columnsFrom": [
+            "tripId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "booking_allocations_zoneId_zones_id_fk": {
+          "name": "booking_allocations_zoneId_zones_id_fk",
+          "tableFrom": "booking_allocations",
+          "tableTo": "zones",
+          "columnsFrom": [
+            "zoneId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.bookings": {
+      "name": "bookings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "customerName": {
+          "name": "customerName",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "temperatureClassId": {
+          "name": "temperatureClassId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "palletCount": {
+          "name": "palletCount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "originHubId": {
+          "name": "originHubId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destinationHubId": {
+          "name": "destinationHubId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "latestArrivalAt": {
+          "name": "latestArrivalAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erpOrderReference": {
+          "name": "erpOrderReference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "booking_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'confirmed'"
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "cancelledAt": {
+          "name": "cancelledAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bookings_temperatureClassId_temperature_classes_id_fk": {
+          "name": "bookings_temperatureClassId_temperature_classes_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "temperature_classes",
+          "columnsFrom": [
+            "temperatureClassId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_originHubId_hubs_id_fk": {
+          "name": "bookings_originHubId_hubs_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "hubs",
+          "columnsFrom": [
+            "originHubId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_destinationHubId_hubs_id_fk": {
+          "name": "bookings_destinationHubId_hubs_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "hubs",
+          "columnsFrom": [
+            "destinationHubId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.trip_zone_capacity": {
+      "name": "trip_zone_capacity",
+      "schema": "",
+      "columns": {
+        "tripId": {
+          "name": "tripId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zoneId": {
+          "name": "zoneId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slotCount": {
+          "name": "slotCount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bookedSlots": {
+          "name": "bookedSlots",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "trip_zone_capacity_tripId_trips_id_fk": {
+          "name": "trip_zone_capacity_tripId_trips_id_fk",
+          "tableFrom": "trip_zone_capacity",
+          "tableTo": "trips",
+          "columnsFrom": [
+            "tripId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "trip_zone_capacity_zoneId_zones_id_fk": {
+          "name": "trip_zone_capacity_zoneId_zones_id_fk",
+          "tableFrom": "trip_zone_capacity",
+          "tableTo": "zones",
+          "columnsFrom": [
+            "zoneId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "trip_zone_capacity_tripId_zoneId_pk": {
+          "name": "trip_zone_capacity_tripId_zoneId_pk",
+          "columns": [
+            "tripId",
+            "zoneId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "trip_zone_capacity_within_bounds": {
+          "name": "trip_zone_capacity_within_bounds",
+          "value": "\"trip_zone_capacity\".\"bookedSlots\" >= 0 and \"trip_zone_capacity\".\"bookedSlots\" <= \"trip_zone_capacity\".\"slotCount\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.events": {
+      "name": "events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "sequence": {
+          "name": "sequence",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "events_sequence_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "entityType": {
+          "name": "entityType",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entityId": {
+          "name": "entityId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.idempotency_keys": {
+      "name": "idempotency_keys",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requestHash": {
+          "name": "requestHash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "responseStatus": {
+          "name": "responseStatus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "responseBody": {
+          "name": "responseBody",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "idempotency_keys_key_unique": {
+          "name": "idempotency_keys_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rescue_plan_explanations": {
+      "name": "rescue_plan_explanations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "zoneAlertId": {
+          "name": "zoneAlertId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rescuePlanId": {
+          "name": "rescuePlanId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "rescue_explanation_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'current'"
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "rescue_explanation_outcome",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resultFingerprint": {
+          "name": "resultFingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "textStatus": {
+          "name": "textStatus",
+          "type": "explanation_text_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "modelName": {
+          "name": "modelName",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "generatedAt": {
+          "name": "generatedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "rescue_plan_explanations_one_current_per_zone_alert": {
+          "name": "rescue_plan_explanations_one_current_per_zone_alert",
+          "columns": [
+            {
+              "expression": "zoneAlertId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"rescue_plan_explanations\".\"status\" = 'current'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rescue_plan_explanations_zoneAlertId_zone_alerts_id_fk": {
+          "name": "rescue_plan_explanations_zoneAlertId_zone_alerts_id_fk",
+          "tableFrom": "rescue_plan_explanations",
+          "tableTo": "zone_alerts",
+          "columnsFrom": [
+            "zoneAlertId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rescue_plan_explanations_rescuePlanId_rescue_plans_id_fk": {
+          "name": "rescue_plan_explanations_rescuePlanId_rescue_plans_id_fk",
+          "tableFrom": "rescue_plan_explanations",
+          "tableTo": "rescue_plans",
+          "columnsFrom": [
+            "rescuePlanId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rescue_plan_legs": {
+      "name": "rescue_plan_legs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "rescuePlanId": {
+          "name": "rescuePlanId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "truckId": {
+          "name": "truckId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tripId": {
+          "name": "tripId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zoneId": {
+          "name": "zoneId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "palletCount": {
+          "name": "palletCount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "driveTimeMinutes": {
+          "name": "driveTimeMinutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deliversAt": {
+          "name": "deliversAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "late": {
+          "name": "late",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "rescue_plan_legs_rescuePlanId_rescue_plans_id_fk": {
+          "name": "rescue_plan_legs_rescuePlanId_rescue_plans_id_fk",
+          "tableFrom": "rescue_plan_legs",
+          "tableTo": "rescue_plans",
+          "columnsFrom": [
+            "rescuePlanId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rescue_plan_legs_truckId_trucks_id_fk": {
+          "name": "rescue_plan_legs_truckId_trucks_id_fk",
+          "tableFrom": "rescue_plan_legs",
+          "tableTo": "trucks",
+          "columnsFrom": [
+            "truckId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rescue_plan_legs_tripId_trips_id_fk": {
+          "name": "rescue_plan_legs_tripId_trips_id_fk",
+          "tableFrom": "rescue_plan_legs",
+          "tableTo": "trips",
+          "columnsFrom": [
+            "tripId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rescue_plan_legs_zoneId_zones_id_fk": {
+          "name": "rescue_plan_legs_zoneId_zones_id_fk",
+          "tableFrom": "rescue_plan_legs",
+          "tableTo": "zones",
+          "columnsFrom": [
+            "zoneId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rescue_plans": {
+      "name": "rescue_plans",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "zoneAlertId": {
+          "name": "zoneAlertId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "rescue_plan_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'current'"
+        },
+        "generatedAt": {
+          "name": "generatedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "fullyCovered": {
+          "name": "fullyCovered",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reachMinutes": {
+          "name": "reachMinutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "truckCount": {
+          "name": "truckCount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "late": {
+          "name": "late",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rescue_plans_one_current_per_zone_alert": {
+          "name": "rescue_plans_one_current_per_zone_alert",
+          "columns": [
+            {
+              "expression": "zoneAlertId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"rescue_plans\".\"status\" = 'current'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rescue_plans_zoneAlertId_zone_alerts_id_fk": {
+          "name": "rescue_plans_zoneAlertId_zone_alerts_id_fk",
+          "tableFrom": "rescue_plans",
+          "tableTo": "zone_alerts",
+          "columnsFrom": [
+            "zoneAlertId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dispatchers": {
+      "name": "dispatchers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dispatchers_name_unique": {
+          "name": "dispatchers_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.hub_drive_times": {
+      "name": "hub_drive_times",
+      "schema": "",
+      "columns": {
+        "fromHubId": {
+          "name": "fromHubId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "toHubId": {
+          "name": "toHubId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minutes": {
+          "name": "minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "hub_drive_times_fromHubId_hubs_id_fk": {
+          "name": "hub_drive_times_fromHubId_hubs_id_fk",
+          "tableFrom": "hub_drive_times",
+          "tableTo": "hubs",
+          "columnsFrom": [
+            "fromHubId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "hub_drive_times_toHubId_hubs_id_fk": {
+          "name": "hub_drive_times_toHubId_hubs_id_fk",
+          "tableFrom": "hub_drive_times",
+          "tableTo": "hubs",
+          "columnsFrom": [
+            "toHubId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "hub_drive_times_fromHubId_toHubId_pk": {
+          "name": "hub_drive_times_fromHubId_toHubId_pk",
+          "columns": [
+            "fromHubId",
+            "toHubId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.hubs": {
+      "name": "hubs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "hubs_name_unique": {
+          "name": "hubs_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.temperature_classes": {
+      "name": "temperature_classes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "setPoint": {
+          "name": "setPoint",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "minTemp": {
+          "name": "minTemp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "maxTemp": {
+          "name": "maxTemp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spoilageLimitMinutes": {
+          "name": "spoilageLimitMinutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "temperature_classes_name_unique": {
+          "name": "temperature_classes_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.trips": {
+      "name": "trips",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "truckId": {
+          "name": "truckId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "originHubId": {
+          "name": "originHubId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destinationHubId": {
+          "name": "destinationHubId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "departsAt": {
+          "name": "departsAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arrivesAt": {
+          "name": "arrivesAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "trip_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'scheduled'"
+        },
+        "predictedArrivalAt": {
+          "name": "predictedArrivalAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brokenDownAt": {
+          "name": "brokenDownAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolvedAt": {
+          "name": "resolvedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolvedBy": {
+          "name": "resolvedBy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolveReason": {
+          "name": "resolveReason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "trips_truckId_trucks_id_fk": {
+          "name": "trips_truckId_trucks_id_fk",
+          "tableFrom": "trips",
+          "tableTo": "trucks",
+          "columnsFrom": [
+            "truckId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "trips_originHubId_hubs_id_fk": {
+          "name": "trips_originHubId_hubs_id_fk",
+          "tableFrom": "trips",
+          "tableTo": "hubs",
+          "columnsFrom": [
+            "originHubId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "trips_destinationHubId_hubs_id_fk": {
+          "name": "trips_destinationHubId_hubs_id_fk",
+          "tableFrom": "trips",
+          "tableTo": "hubs",
+          "columnsFrom": [
+            "destinationHubId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.trucks": {
+      "name": "trucks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "standbyHubId": {
+          "name": "standbyHubId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "trucks_standbyHubId_hubs_id_fk": {
+          "name": "trucks_standbyHubId_hubs_id_fk",
+          "tableFrom": "trucks",
+          "tableTo": "hubs",
+          "columnsFrom": [
+            "standbyHubId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "trucks_name_unique": {
+          "name": "trucks_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.zones": {
+      "name": "zones",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "truckId": {
+          "name": "truckId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "temperatureClassId": {
+          "name": "temperatureClassId",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slotCount": {
+          "name": "slotCount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "zone_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ok'"
+        },
+        "lastReadingAt": {
+          "name": "lastReadingAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "zones_truckId_trucks_id_fk": {
+          "name": "zones_truckId_trucks_id_fk",
+          "tableFrom": "zones",
+          "tableTo": "trucks",
+          "columnsFrom": [
+            "truckId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "zones_temperatureClassId_temperature_classes_id_fk": {
+          "name": "zones_temperatureClassId_temperature_classes_id_fk",
+          "tableFrom": "zones",
+          "tableTo": "temperature_classes",
+          "columnsFrom": [
+            "temperatureClassId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.emergency_case_status": {
+      "name": "emergency_case_status",
+      "schema": "public",
+      "values": [
+        "open",
+        "closed"
+      ]
+    },
+    "public.iot_message_type": {
+      "name": "iot_message_type",
+      "schema": "public",
+      "values": [
+        "reading",
+        "breakdown",
+        "delay"
+      ]
+    },
+    "public.zone_alert_status": {
+      "name": "zone_alert_status",
+      "schema": "public",
+      "values": [
+        "open",
+        "cleared"
+      ]
+    },
+    "public.zone_alert_type": {
+      "name": "zone_alert_type",
+      "schema": "public",
+      "values": [
+        "warning",
+        "cooling_failure"
+      ]
+    },
+    "public.audit_category": {
+      "name": "audit_category",
+      "schema": "public",
+      "values": [
+        "booking",
+        "rejection",
+        "alert",
+        "fault",
+        "rescue_plan",
+        "ai_text",
+        "decision",
+        "losing_attempt"
+      ]
+    },
+    "public.booking_status": {
+      "name": "booking_status",
+      "schema": "public",
+      "values": [
+        "confirmed",
+        "in_transit",
+        "delivered",
+        "cancelled"
+      ]
+    },
+    "public.explanation_text_status": {
+      "name": "explanation_text_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "ready",
+        "unavailable"
+      ]
+    },
+    "public.rescue_explanation_outcome": {
+      "name": "rescue_explanation_outcome",
+      "schema": "public",
+      "values": [
+        "full",
+        "partial",
+        "none"
+      ]
+    },
+    "public.rescue_explanation_status": {
+      "name": "rescue_explanation_status",
+      "schema": "public",
+      "values": [
+        "current",
+        "superseded"
+      ]
+    },
+    "public.rescue_plan_status": {
+      "name": "rescue_plan_status",
+      "schema": "public",
+      "values": [
+        "current",
+        "superseded"
+      ]
+    },
+    "public.trip_status": {
+      "name": "trip_status",
+      "schema": "public",
+      "values": [
+        "scheduled",
+        "in_transit",
+        "completed",
+        "broken_down"
+      ]
+    },
+    "public.zone_status": {
+      "name": "zone_status",
+      "schema": "public",
+      "values": [
+        "ok",
+        "failed"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

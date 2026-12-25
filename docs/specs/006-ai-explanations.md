@@ -1,6 +1,6 @@
 # 006. AI explanations
 
-- Status: approved
+- Status: implemented
 - Requirements: R-5 (AI assists, never decides safety), R-12 (local AI, no paid key), BR-39, BR-40, BR-57 to BR-59; reads BR-26/BR-27 (safety/fit checks), BR-30/BR-54 (ranking), and BR-32 (critical/partial) from phase 5; writes to the audit trail per BR-38
 - Approved by / date: owner, 2026-12-26
 
@@ -67,16 +67,16 @@ Events published: a new event (e.g. `rescue-plan-explanation`) when a zone alert
 
 ## Acceptance criteria
 
-- [ ] Given a zone alert's rescue-plan result is full, partial, or none, when explanation generation runs, then the model is called with only the real figures the engine computed for that attempt (BR-39, BR-57, BR-58), and its output is validated against the Zod schema before being shown (BR-40).
-- [ ] Given a critical zone alert with no feasible plan at all, when explanation generation runs, then it still produces an explanation grounded in why no candidate qualified (BR-58) — not skipped for lack of a `rescue_plans` row.
-- [ ] Given Ollama is down or unreachable, when an explanation is requested, then the console shows "explanation unavailable" and plan generation/display is unaffected (BR-40).
-- [ ] Given the model takes longer than 30 seconds, when the timeout elapses, then the console shows "explanation unavailable" rather than continuing to wait (BR-40).
-- [ ] Given the model returns output that fails Zod validation, when checked, then it is treated as unavailable, not shown (BR-40).
-- [ ] Given a successful explanation, when generated, then its text is written to the audit trail (BR-38).
-- [ ] Given a critical zone alert's result is unchanged from one sweep tick to the next, when the sweep runs, then the existing explanation is reused and Ollama is not called again (BR-59).
-- [ ] Given a zone alert's result changes meaningfully (fully-covered flips, truck count or the truck set changes, or the late flag flips), when the sweep runs, then a new explanation is generated for it (BR-59).
-- [ ] `pnpm lint` and `pnpm typecheck` pass for the whole workspace; automated tests cover all three outcomes, the timeout, the down-Ollama case, invalid-output handling, the reuse-vs-regenerate comparison, and the audit entry, without depending on a real model response (a fake/stubbed Ollama client).
+- [x] Given a zone alert's rescue-plan result is full, partial, or none, when explanation generation runs, then the model is called with only the real figures the engine computed for that attempt (BR-39, BR-57, BR-58), and its output is validated against the Zod schema before being shown (BR-40). — `rescue-explanation.test.ts`, `rescue-explanation.ollama.test.ts`. Prompt wording is only partly asserted (the partial-plan shortfall).
+- [x] Given a critical zone alert with no feasible plan at all, when explanation generation runs, then it still produces an explanation grounded in why no candidate qualified (BR-58) — not skipped for lack of a `rescue_plans` row. — `rescue-explanation.test.ts`.
+- [x] Given Ollama is down or unreachable, when an explanation is requested, then the console shows "explanation unavailable" and plan generation/display is unaffected (BR-40). — `rescue-explanation.ollama.test.ts`, `rescue-explanation.test.ts`. The console's own rendering was not opened in a browser.
+- [x] Given the model takes longer than 30 seconds, when the timeout elapses, then the console shows "explanation unavailable" rather than continuing to wait (BR-40). — `rescue-explanation.ollama.test.ts`, with a short timeout; the 30-second value itself is not asserted.
+- [x] Given the model returns output that fails Zod validation, when checked, then it is treated as unavailable, not shown (BR-40). — `rescue-explanation.ollama.test.ts`.
+- [x] Given a successful explanation, when generated, then its text is written to the audit trail (BR-38). — `rescue-explanation.test.ts`.
+- [x] Given a critical zone alert's result is unchanged from one sweep tick to the next, when the sweep runs, then the existing explanation is reused and Ollama is not called again (BR-59). — `rescue-explanation.test.ts`, on a full plan.
+- [x] Given a zone alert's result changes meaningfully (fully-covered flips, truck count or the truck set changes, or the late flag flips), when the sweep runs, then a new explanation is generated for it (BR-59). — `rescue-explanation.test.ts`, on partial to full; a truck-set or late-flag change alone has no test.
+- [x] `pnpm lint` and `pnpm typecheck` pass for the whole workspace; automated tests cover all three outcomes, the timeout, the down-Ollama case, invalid-output handling, the reuse-vs-regenerate comparison, and the audit entry, without depending on a real model response (a fake/stubbed Ollama client). — Lint and type check pass. The full test run has two intermittent failures in booking and alerts tests (see [tasks.md](../tasks.md)).
 
 ## Open questions
 
-None. Q-72 to Q-74 are answered — see [requirements.md](../requirements.md#dispatcher-audit-ai) (BR-57 to BR-59) and [open-questions.md](../open-questions.md).
+Q-75 to Q-77 came up while building and are listed in [open-questions.md](../open-questions.md). Q-72 to Q-74 are answered (BR-57 to BR-59).

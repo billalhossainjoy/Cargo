@@ -2,17 +2,24 @@
 
 ## Now
 
-Phase 5 is built and reviewed (see "Done (phase 5)" below). The [phase 6 spec](specs/006-ai-explanations.md) is approved. Tasks, one at a time:
+Phase 6 is built and reviewed, not yet committed (see "Done (phase 6)"). Next:
 
-- [ ] Owner reviews phase 5.
-- [ ] T43. Ollama in Docker Compose; a short speed test on the dev machine to pick the model (BR-39); record the choice as a decision.
-- [ ] T44. Rescue module: `rescue_plan_explanations` schema and migration (BR-57 to BR-59).
-- [ ] T45. Shared Zod types: the model's expected output shape, and the explanation fields added to the rescue-plans API response.
-- [ ] T46. Explanation generation: build the prompt from the engine's real per-attempt figures for all three outcomes (full/partial/none, BR-58), call Ollama with a 30-second timeout, validate output with Zod, store ready/unavailable, write the audit entry (BR-38, BR-40).
-- [ ] T47. BR-59's reuse-vs-regenerate comparison; wire generation into the rescue sweep (decision 010) so an attempt runs after each plan-generation attempt without blocking it.
-- [ ] T48. Extend `GET /api/emergency-cases/:id/rescue-plans` with each zone alert's explanation state/text; publish `rescue-plan-explanation`.
-- [ ] T49. Console: show each zone alert's explanation (ready/pending/unavailable) in the Emergency Cases view.
-- [ ] T50. Check the spec's acceptance criteria end-to-end; update docs and `git-log.md`.
+- [ ] Owner reviews phases 5 and 6.
+- [ ] Owner answers Q-75 to Q-77.
+- [ ] Fix the two intermittent test failures: `booking-surge` (database connection timeout under load) and `alerts-no-signal` (passes on its own).
+
+## Done (phase 6)
+
+Phase 6, from the [approved spec](specs/006-ai-explanations.md). T46 to T48 and T49 were built by parallel agents, then reviewed by the `reviewer` agent and fixed:
+
+- [x] T43. Ollama in Docker Compose; a short speed test on the dev machine to pick the model (BR-39); record the choice as a decision.
+- [x] T44. Rescue module: `rescue_plan_explanations` schema and migration (BR-57 to BR-59).
+- [x] T45. Shared Zod types: the model's expected output shape, and the explanation fields added to the rescue-plans API response.
+- [x] T46. Explanation generation: build the prompt from the engine's real per-attempt figures for all three outcomes (full/partial/none, BR-58), call Ollama with a 30-second timeout, validate output with Zod, store ready/unavailable, write the audit entry (BR-38, BR-40).
+- [x] T47. BR-59's reuse-vs-regenerate comparison; wire generation into the rescue sweep (decision 010) so an attempt runs after each plan-generation attempt without blocking it.
+- [x] T48. Extend `GET /api/emergency-cases/:id/rescue-plans` with each zone alert's explanation state/text; publish `rescue-plan-explanation`.
+- [x] T49. Console: show each zone alert's explanation (ready/pending/unavailable) in the Emergency Cases view.
+- [x] T50. Check the spec's acceptance criteria end-to-end; update docs and `git-log.md`.
 
 ## Done (phase 5)
 

@@ -10,7 +10,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { rescuePlansQuery } from "../api/rescue.queries";
-import { rescueCoverageLabel, rescueCoverageVariant } from "../lib/rescue-variant";
+import {
+  rescueCoverageLabel,
+  rescueCoverageVariant,
+  rescueExplanationStatusLabel,
+} from "../lib/rescue-variant";
 
 /**
  * Read-only rescue-plan view for one case (spec 005, "Console" in Scope,
@@ -77,6 +81,27 @@ function RescuePlanBlock({ entry }: { entry: CaseRescuePlan }) {
           </TableBody>
         </Table>
       )}
+      <RescuePlanExplanationBlock explanation={entry.explanation} />
+    </div>
+  );
+}
+
+function RescuePlanExplanationBlock({
+  explanation,
+}: {
+  explanation: CaseRescuePlan["explanation"];
+}) {
+  const statusLabel = rescueExplanationStatusLabel(explanation);
+  // !explanation is unreachable here (statusLabel covers the null case too)
+  // but needed for TS to narrow explanation below.
+  if (statusLabel || !explanation) {
+    return <p className="text-muted-foreground text-xs">{statusLabel}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <p className="text-xs">{explanation.summary}</p>
+      <p className="text-muted-foreground text-xs">Why: {explanation.reason}</p>
     </div>
   );
 }

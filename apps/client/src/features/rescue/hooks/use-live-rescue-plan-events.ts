@@ -12,9 +12,12 @@ import { useEffect } from "react";
  * coarse-grained "any event invalidates the whole list" approach the other
  * live-event hooks use (they don't inspect event payloads either).
  *
- * Listens for the single "rescue-plan" event the rescue module publishes
- * (one entityType covers both a fresh/regenerated and a critical plan —
- * see rescue.service.ts and the spec's "API and events" section).
+ * Listens for the "rescue-plan" event the rescue module publishes (one
+ * entityType covers both a fresh/regenerated and a critical plan — see
+ * rescue.service.ts and the spec's "API and events" section), plus
+ * "rescue-plan-explanation" (spec 006) published when a zone alert's
+ * explanation becomes ready/unavailable. Both invalidate the same
+ * ["rescue-plans"] query since the explanation is nested in that response.
  */
 export function useLiveRescuePlanEvents() {
   const queryClient = useQueryClient();
@@ -23,6 +26,7 @@ export function useLiveRescuePlanEvents() {
     const source = new EventSource("/api/events");
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ["rescue-plans"] });
     source.addEventListener("rescue-plan", invalidate);
+    source.addEventListener("rescue-plan-explanation", invalidate);
     return () => source.close();
   }, [queryClient]);
 }

@@ -6,7 +6,11 @@ Nothing here may be assumed. Answer by ID. Answers go into [requirements.md](req
 
 ## Open
 
-None.
+| ID | Question | Phase |
+| --- | --- | --- |
+| Q-75 | Should an "unavailable" explanation be retried while the plan result is unchanged (for example, when the model was still downloading)? Today it is not. | 6 |
+| Q-76 | The code asks the model for at most 300 characters per field and rejects more than 400. No requirement sets a length. Keep, change or remove the limit? | 6 |
+| Q-77 | A cooling-failure zone with no cargo left to rescue gets no explanation, and the console keeps showing "Generating explanation". What should it show? | 6 |
 
 ## Answered
 
