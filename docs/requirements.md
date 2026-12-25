@@ -1,0 +1,118 @@
+# Requirements
+
+Only statements made or approved by the owner belong here. Gaps go to [open-questions.md](open-questions.md).
+
+Status: business context and interview decisions recorded 2026-12-25.
+
+## Product
+
+A real-time B2B platform where pharmaceutical distributors, seafood exporters, and perishable food suppliers book temperature-controlled pallet slots (for example −20°C frozen or 2–8°C chilled) on refrigerated trucks moving between regional hubs.
+
+Customers do not rent a whole truck. The platform allocates individual pallet slots across active trucks. When a truck breaks down or loses cooling mid-route, the platform organizes an emergency transfer to rescue the cargo.
+
+## Why it matters
+
+The cargo is valuable and spoils. A wrong booking or a slow rescue can mean lost medicine or food. General freight brokers rely heavily on manual phone dispatch. Our advantage is automated slot allocation and fast recovery.
+
+## Goals
+
+- **G-1** Zero spoilage.
+- **G-2** Recovery from disruptions in under a minute, measured from the failure being declared to rescue plans being shown.
+
+## Users
+
+- Suppliers and their warehouse/ERP systems: book pallet slots.
+- IoT devices on trucks: report temperature readings and breakdowns.
+- Dispatchers and operations managers: handle emergencies and approve rescues. Both have the same actions.
+
+## Business problems
+
+1. **Overselling and partly booked shipments.** At peak times, hundreds of warehouse systems try to book the last compatible slots at once. Trucks get oversold, or a shipment is partly booked (6 pallets succeed on Truck A, 4 fail on Truck B), leaving cargo stranded.
+2. **Duplicate requests and retry storms.** ERP systems retry timed-out bookings and IoT devices retry temperature alerts. The same shipment gets booked twice and wastes scarce capacity.
+3. **Cooling failures and slow triage.** When cooling fails or delays push cargo toward spoilage, dispatchers are flooded with alerts and must find nearby trucks with the right temperature and enough space.
+4. **Conflicting dispatcher decisions.** Two managers may approve or override different rescue plans for the same cargo at the same moment, sending two rescue trucks and corrupting the history.
+
+## Core logic
+
+- **R-1 Allocation.** Book temperature-compatible pallet slots. Never exceed capacity, even under heavy concurrent requests.
+- **R-2 Atomic booking.** A multi-pallet or split booking is never partly saved. Any failure rolls all of it back.
+- **R-3 Idempotency.** A retried booking or IoT alert takes effect only once.
+- **R-4 Disruption triage.** Detect cargo at risk and find trucks with a compatible temperature and spare capacity.
+- **R-5 Rescue planner.** AI assists. Fixed rules guarantee temperature and capacity safety, never AI judgment.
+- **R-6 Dispatcher conflicts.** Of competing approvals or overrides, only one takes effect.
+- **R-7 Audit trail.** Every decision is recorded accurately and can be trusted.
+
+## Operations console and simulators
+
+- **R-8** Test and visualize bookings, booking surges, retries, truck failures, rescue plans, and dispatcher conflicts.
+- **R-9** Simulate ERP systems and IoT devices. The simulators are part of the React client.
+
+## Scope and delivery
+
+- **R-10** Core logic only: no login, signup, JWT, or roles.
+- **R-11** The whole system starts with one Docker command, including migrations and seed data.
+- **R-12** AI runs locally with no paid API key.
+- **R-13** Live updates.
+- **R-14** TypeScript everywhere, on the stack in [AGENTS.md](../AGENTS.md#stack-set-by-the-owner).
+- **R-15** All modules are in the first release, built in phase order.
+
+## Modules
+
+Trucks, Booking, Allocation, Emergency, Rescue Planner, Idempotency, Dispatcher, Audit, Simulator (ERP, IoT).
+
+## Business rules
+
+### Trucks, temperature, seed data
+
+- **BR-1** A truck has one or more temperature zones, each with a fixed number of pallet slots.
+- **BR-2** Classes are frozen (set point −20°C; out of range when warmer than −18°C) and chilled (2–8°C). They are stored as data so more can be added.
+- **BR-3** Cargo goes only into a zone of exactly its class, for bookings and rescues.
+- **BR-4** A trip is a direct run from one hub to another with a departure and arrival time. Free slots are counted per trip.
+- **BR-5** Trip status: scheduled, in transit, completed, broken down. Zone status: cooling ok or failed.
+- **BR-6** Hubs, trucks, and trips come from seed data only. The simulator drives status changes and faults.
+- **BR-7** Seed data: 4 hubs with generic names, 10 trucks, about 20 trips with times relative to startup (some partly booked), standby trucks, dispatcher names, and hub-to-hub drive times.
+
+### Booking
+
+- **BR-8** A request holds: customer name, temperature class (one per booking), pallet count, origin hub, destination hub, latest acceptable arrival, ERP order reference.
+- **BR-9** The platform chooses the truck: earliest arrival within the deadline, then the fullest truck.
+- **BR-10** A booking is split only when no single truck has room. It uses the fewest trucks, every part meets the deadline, and it is saved all-or-nothing.
+- **BR-11** A booking is confirmed immediately or rejected with a reason.
+- **BR-12** Booking status: confirmed, in transit, delivered, cancelled. Rescue-related statuses are open (Q-44).
+- **BR-13** Only scheduled trips that have not departed can be booked.
+- **BR-14** A booking can be cancelled, as a whole, before departure. This frees its slots. It cannot be modified.
+- **BR-15** Every request carries an idempotency key. The same key with the same content returns the original result, including a rejection. The same key with different content is an error. Keys are kept for 24 hours.
+- **BR-16** Surge test: 500 concurrent requests for 50 remaining slots, with no overselling, no partial booking, and an answer to every request.
+
+### Alerts and emergencies
+
+- **BR-17** IoT devices send a temperature reading per zone every 10 seconds, and breakdown events. Each message has a unique ID.
+- **BR-18** The first out-of-range reading raises a warning. 2 minutes continuously out of range is a cooling failure.
+- **BR-19** A device silent for 60 seconds raises a "no signal" warning. It does not start a rescue.
+- **BR-20** A delay event carries a new arrival time. If a booking's latest arrival will be missed, dispatchers are warned. No automatic rescue.
+- **BR-21** Spoilage limit, counted from the first bad reading: chilled 60 minutes, frozen 120 minutes. Configurable. These are demo values, not product safety guidance.
+- **BR-22** There is one open emergency case per truck. New alerts join it. Cases are sorted by least time left before spoilage.
+
+### Rescue
+
+- **BR-23** Cargo is transferred at the stranded truck. A transfer takes 20 minutes (configurable).
+- **BR-24** There is no GPS. The stranded truck's position is estimated from its schedule and the hub drive times.
+- **BR-25** Rescue trucks are (a) scheduled or in-transit trucks with free matching slots heading to the same destination, or (b) empty standby trucks at hubs.
+- **BR-26** A rescue never moves existing bookings or makes them late.
+- **BR-27** Drive time to the cargo plus transfer time must fit within the spoilage limit.
+- **BR-28** A rescue may be split across the fewest trucks needed. It applies completely or not at all.
+- **BR-29** Delivery after the latest arrival is allowed and flagged to the dispatcher.
+- **BR-30** Plans are ranked: soonest to reach the cargo, then fewest trucks, then on-time delivery.
+- **BR-31** A proposed plan reserves nothing. Approval re-checks capacity and temperature. If it fails, a new plan is made.
+- **BR-32** If no full safe rescue exists, the case becomes critical, dispatchers are alerted, a partial plan may be approved, and the case is re-checked as trucks change. Only a dispatcher marks a booking at risk or lost.
+
+### Dispatcher, audit, AI
+
+- **BR-33** Every rescue needs dispatcher approval.
+- **BR-34** A dispatcher can approve, reject (with a reason), or override by choosing trucks.
+- **BR-35** Temperature class and capacity can never be overridden. Time limits can, with a written reason.
+- **BR-36** A decision is final. Changes need a new plan. A dispatcher who decides second sees who decided, what, and when.
+- **BR-37** The dispatcher picks a name from a seeded list. It is not proof of identity.
+- **BR-38** The audit trail records bookings, rejections, alerts, faults, rescue plans, AI text, decisions, and losing attempts. Kept indefinitely in the first release.
+- **BR-39** AI only explains: a short summary of the case and why the top plan ranks first. The model is chosen by a speed test on the development machine.
+- **BR-40** Plans and approval never wait for AI. After 30 seconds, or if Ollama is down, the console shows "explanation unavailable".
