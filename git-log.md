@@ -73,6 +73,12 @@ Split the T10 stat row into `TruckStats` (hubs, trucks with standby count, zones
 
 Verified with `pnpm lint`, `pnpm typecheck`, `apps/api`'s test suite (32 passing), a client production build (which also regenerates `routeTree.gen.ts` for the two new routes), and a `docker compose up --build` smoke test (clean container logs, `/`, `/trucks`, and `/trips` all serving the app shell). As before, the actual client-side routing and page content were not checked in a real browser — no browser tool was available in this session. Marked T12 done in tasks.md.
 
+## 2026-12-26 — fix: status select dropdown positioned wrong inside tables
+
+Fixed the status `Select` dropdowns (zone status in `TrucksCard`, trip status in `TripsCard`) rendering misplaced/misaligned when opened. Cause: `apps/client/src/components/ui/select.tsx`'s `SelectContent` defaulted to Radix's `position="item-aligned"`, which positions the dropdown by measuring the nearest scrollable ancestor — but shadcn's `Table` wraps every table in an `overflow-x-auto` div (`components/ui/table.tsx`), and `item-aligned` positioning breaks inside a scrollable ancestor, which is why it looked wrong specifically for the selects inside tables. Changed the default to `position="popper"`, which anchors to the trigger directly via Radix's floating-ui-based positioning and ignores ancestor scroll/overflow — this is also shadcn's own intended default for this exact component, as shown by the "popper"-only styling already present in the file (the trigger-width/height viewport sizing and side-offset classes only applied in popper mode, but were previously dead code since the default was item-aligned). Also dropped a hardcoded `align="center"`, which doesn't apply in popper mode anyway, so the dropdown now aligns the normal (start) way.
+
+Verified with `pnpm lint`, `pnpm typecheck`, and `apps/api`'s test suite (32 passing); no test exists for this since it's pure positioning CSS/behavior, not asserted data. As before, the actual open dropdown was not seen in a real browser — the owner reported the problem by description, not a screenshot, and no browser tool was available in this session to confirm the fix visually.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
