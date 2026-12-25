@@ -55,6 +55,16 @@ Built T10: restyled the T8 console into a dashboard layout, same data and live u
 
 Verified with `pnpm lint`, `pnpm typecheck`, `apps/api`'s test suite (32 passing), a client production build, and a `docker compose up --build` smoke test (container logs, curled `/api/hubs`, client dev server responding). As with T8, the actual rendered dashboard was not opened in a browser — no browser tool was available in this session. Marked T10 done in tasks.md.
 
+## 2026-12-26 — feat: add sidebar navigation and remove the health page (T11)
+
+Built T11: added a sidebar and navigation shell with shadcn/ui's `sidebar` component (pulling in `separator`, `sheet`, `tooltip`, `input`, and a `use-mobile` hook — no new runtime dependencies, since the `radix-ui` umbrella package already covers their primitives). `apps/client/src/components/app-sidebar.tsx` lists one nav entry, "Dashboard", highlighted active via TanStack Router's `useLocation`; `routes/__root.tsx` now wraps every route in `SidebarProvider`/`AppSidebar`/`SidebarInset` with a header holding the sidebar trigger and the console's title, replacing the plain `<Outlet />`.
+
+Fixed two real lint errors in the generated `sidebar.tsx` before committing it: `toggleSidebar`'s `useCallback` and the context's `useMemo` both listed `setOpenMobile` — a `useState` setter, stable by React's own guarantee — as a dependency; Biome's `useExhaustiveDependencies` correctly flagged it as unnecessary, and removing it was a safe, no-behavior-change fix. Also added a `biome-ignore` comment on the component's `document.cookie` write (it persists the sidebar's open/closed state), since the Cookie Store API it would otherwise point to isn't supported in all target browsers.
+
+At the owner's request, removed the frontend health check page from phase 1 (`apps/client/src/features/health/`, its card, query, and route) and made the dashboard the console's only page — `routes/index.tsx` now renders a new `DashboardPage` (`apps/client/src/features/trucks/pages/dashboard-page.tsx`) instead. The backend `GET /api/health` endpoint itself is untouched; only its frontend display is gone. This leaves phase 1's spec acceptance criterion "the console shows API and database as healthy" no longer true of the current console — noted here since that spec still shows it checked off as true at the time phase 1 was built and reviewed.
+
+Verified with `pnpm lint`, `pnpm typecheck`, `apps/api`'s test suite (32 passing), a client production build, and a `docker compose up --build` smoke test (clean container logs, correct page title served). The rendered sidebar itself was not opened in a browser — no browser tool was available in this session. Marked T11 done in tasks.md.
+
 <!-- session-logs:start -->
 # AI coding session logs
 

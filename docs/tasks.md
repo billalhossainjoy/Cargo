@@ -14,6 +14,7 @@ Phase 2, from the [approved spec](specs/002-trucks-hubs-audit.md), one task at a
 - [x] T8. Console: page listing hubs, trucks with zones/free slots, and trips; subscribes to `/api/events` for live updates; a manual control calling T7's routes.
 - [x] T9. Check the spec's acceptance criteria end-to-end; update docs. Two criteria (console lists seeded data; console updates live without a refresh) are verified only down to the API/SSE layer, not in an actual browser — see the spec's acceptance criteria for detail.
 - [x] T10. Restyle the T8 console into a dashboard layout with shadcn/ui: same hubs/trucks/trips data and live updates, no new data or endpoints — a visual/layout change only (e.g. summary stat cards, a clearer grid), not a new spec.
+- [x] T11. Add a sidebar and navigation shell (shadcn/ui), with the dashboard as its only page; removed the phase 1 health check page from the console (the `/api/health` endpoint itself is unchanged — owner asked for the frontend page specifically).
 
 ## Next
 
