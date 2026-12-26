@@ -13,7 +13,8 @@ Phase 6 is done: built, committed and accepted by the owner (see "Done (phase 6)
 - [x] Build phase 7 (below), not yet committed.
 - [x] Owner answers Q-102 (BR-83).
 - [ ] Owner reviews phase 7.
-- [ ] Fix the two intermittent test failures: `booking-surge` (database connection timeout under load) and `alerts-no-signal` (passes on its own).
+- [x] Fix the `booking-surge` intermittent failure (database connection wait, [decision 013](decisions/013-database-connection-wait.md)).
+- [ ] `alerts-no-signal` has failed intermittently before; it did not reproduce in 15 full runs on 2026-12-26.
 
 ## Phase 7 tasks
 

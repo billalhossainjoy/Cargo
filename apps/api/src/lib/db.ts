@@ -3,7 +3,8 @@ import pg from "pg";
 import { logger } from "./logger";
 
 export function createDb(connectionString: string) {
-  const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 2000 });
+  // Decision 013: a surge waits for a free connection instead of failing (BR-16).
+  const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 30_000 });
   // Without a listener, a dropped idle connection would crash the process.
   pool.on("error", (error) => logger.error("Idle database connection failed", error));
   return drizzle(pool);

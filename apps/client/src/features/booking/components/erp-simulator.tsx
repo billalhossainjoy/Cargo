@@ -1,4 +1,4 @@
-import type { CreateBookingRequest } from "@cargo/shared";
+import { bookingRejectionSchema, type CreateBookingRequest } from "@cargo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -106,8 +106,18 @@ export function ErpSimulator() {
         }),
       );
       const confirmed = results.filter((result) => result.status === 201).length;
+      const reasons = [
+        ...new Set(
+          results.flatMap(({ body }) => {
+            const rejection = bookingRejectionSchema.safeParse(body);
+            return rejection.success ? [rejection.data.error] : [];
+          }),
+        ),
+      ];
       setSurgeResult(
-        `${confirmed} of ${SURGE_SIZE} confirmed, ${SURGE_SIZE - confirmed} rejected — every request got an answer (BR-16).`,
+        `${confirmed} of ${SURGE_SIZE} confirmed, ${SURGE_SIZE - confirmed} rejected — every request got an answer (BR-16).${
+          reasons.length > 0 ? ` Reason: ${reasons.join("; ")}` : ""
+        }`,
       );
     } finally {
       setIsBusy(false);
@@ -142,7 +152,15 @@ export function ErpSimulator() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={originHubId} onValueChange={setOriginHubId}>
+          <Select
+            value={originHubId}
+            onValueChange={(hubId) => {
+              setOriginHubId(hubId);
+              if (hubId === destinationHubId) {
+                setDestinationHubId("");
+              }
+            }}
+          >
             <SelectTrigger>
               <SelectValue placeholder="Origin hub" />
             </SelectTrigger>
@@ -160,7 +178,7 @@ export function ErpSimulator() {
             </SelectTrigger>
             <SelectContent>
               {hubs?.hubs.map((hub) => (
-                <SelectItem key={hub.id} value={hub.id}>
+                <SelectItem key={hub.id} value={hub.id} disabled={hub.id === originHubId}>
                   {hub.name}
                 </SelectItem>
               ))}

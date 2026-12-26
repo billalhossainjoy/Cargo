@@ -27,7 +27,7 @@ export function BookingsCard() {
         {isPending && <p className="text-muted-foreground">Loading…</p>}
         {isError && <p className="text-destructive">Could not load bookings.</p>}
         {data && data.length === 0 && (
-          <p className="text-muted-foreground">No bookings yet — place one below.</p>
+          <p className="text-muted-foreground">No bookings yet — place one above.</p>
         )}
         {data && data.length > 0 && (
           <Table>
