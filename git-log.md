@@ -179,6 +179,10 @@ Approval re-checks every rule and moves nothing if one fails. Standby trucks get
 
 A request now waits up to 30 seconds for a free database connection instead of 2 ([decision 013](docs/decisions/013-database-connection-wait.md)). Under a surge, later bookings were getting server errors, which broke BR-16.
 
+## 2026-12-26 — docs: add a README
+
+Added [README.md](README.md): what the platform does, how to run it, development commands, stack and links to the docs.
+
 <!-- session-logs:start -->
 # AI coding session logs
 
@@ -9609,7 +9613,7 @@ Summary:
    - User said: "update git log md , commit then next" — update git-log.md, commit, then proceed to the next task. This established a recurring rhythm: build one task → test/typecheck/lint → update git-log.md → commit → move to next task, repeated for T1 through T7 (and now T8) without the user needing to re-request it each time.
    - Overarching constraint from AGENTS.md (the project's own rules, binding on all work): never invent business rules; any gap goes to docs/open-questions.md and must not be built until answered; no placeholder business values in code/schemas/seeds/tests; technical choices not already approved must be proposed/recorded in docs/decisions/; strict workflow of Context→Spec→Approve→Plan→Build→Verify→Record; Definition of Done requires tests, typecheck, lint, and updated docs/git-log.md; commit/push only when the owner asks (satisfied here since user said "commit"); Conventional Commits; add a git-log.md entry in the same commit as the change.
    - Attribution requirement (system-level, not from user conversation but must be honored): all git commits end with `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`.
-   - Privacy constraint (system-level): user's email (billalhossain.bhj@gmail.com) must never be shared with external services without explicit approval — not relevant to actions taken so far but must be respected if it ever becomes relevant.
+   - Privacy constraint (system-level): user's email ([email redacted]) must never be shared with external services without explicit approval — not relevant to actions taken so far but must be respected if it ever becomes relevant.
    - For UI/frontend work, instructions require starting the dev server and testing the feature in a browser before reporting completion; if UI can't be tested, say so explicitly rather than claiming success. No browser/computer-use tool was available in this session (confirmed via ToolSearch — only Figma tools surfaced); this limitation must be disclosed to the user, not glossed over.
 
 2. Key Technical Concepts:
@@ -76302,7 +76306,7 @@ agent-ac2950708a4b74771 {'prompts': 1, 'replies': 0, 'tool calls': 8, 'tool resu
 sessions without messages: []
 size bytes: 5300883 lines: 99912
 --- sensitive scan of the exported section
-email address: 28 ['billalhossain.bhj@gmail.com', 'n@AGENTS.md', 'noreply@anthropic.com']
+email address: 28 ['[email redacted]', 'n@AGENTS.md', 'noreply@anthropic.com']
 private key: 0 []
 API key or token: 0 []
 bearer header: 0 []
